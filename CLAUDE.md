@@ -108,6 +108,13 @@ Windows, Python 3.13, venv in `.venv`.
   can group read-only tools for one "Always allow". New tools must get one of the three.
   Whether Claude desktop groups extension tools by this was not checked in the app.
 - README Install section: tip to set read-only tools to Always allow.
+- Committed and pushed as 1fde62d (no release); the user now runs the server from this folder
+  (manual setup in claude_desktop_config.json), so changes reach their Claude after a restart.
+
+### 2026-11-21: chart end labels (uncommitted)
+- `lineChart` dropped an end label when two were < 13 px apart; in the prediction charts that hid
+  the model's value behind Garmin's (seen in a LinkedIn screenshot). Labels are now pushed apart
+  and coloured like their line when there are several.
 - README restructured (the user's order): intro → "Why I built this" → Tools → Install → How to use it (example
   questions by topic, workout notes, joining activities, tips) → Dashboard → Updating →
   If something breaks → For developers (manual setup, building, releases) → License.

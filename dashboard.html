@@ -437,15 +437,20 @@ function lineChart(el, W, o) {
     svg.append(s("path", {d, fill: "none", stroke: sr.color, "stroke-width": sr.thin ? 1 : 2, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: sr.muted ? .8 : 1}));
     if (lastI >= 0 && !sr.thin) svg.append(s("circle", {cx: X(xs[lastI]), cy: Y(sr.values[lastI]), r: 4, fill: sr.color, stroke: "var(--surface)", "stroke-width": 2}));
   }
-  const placed = [];
+  // End labels: when two are closer than GAP, push them apart instead of dropping one, and colour
+  // each like its line when there are several, so it's clear which number belongs to which line.
+  const GAP = 13, ends = [];
   for (const sr of labelled) {
     let i = n - 1; while (i >= 0 && sr.values[i] == null) i--;
-    if (i < 0) continue;
-    const yy = Y(sr.values[i]);
-    if (placed.some(p => Math.abs(p - yy) < 13)) continue; // the legend and tooltip carry it instead
-    placed.push(yy);
-    svg.append(s("text", {class: "end", x: X(xs[i]) + 8, y: yy + 4}, (sr.fmt || yFmt)(sr.values[i])));
+    if (i >= 0) ends.push({sr, i, y: Y(sr.values[i])});
   }
+  ends.sort((a, b) => a.y - b.y);
+  ends.forEach((e, k) => { if (k) e.y = Math.max(e.y, ends[k - 1].y + GAP); });
+  const over = ends.length ? ends[ends.length - 1].y - (H - m.b) : 0;
+  if (over > 0) ends.forEach(e => { e.y -= over; });
+  for (const e of ends)
+    svg.append(s("text", {class: "end", x: X(xs[e.i]) + 8, y: e.y + 4, style: ends.length > 1 ? `fill:${e.sr.color}` : null},
+      (e.sr.fmt || yFmt)(e.sr.values[e.i])));
 
   const cross = s("line", {y1: m.t, y2: H - m.b, stroke: "var(--axis)", visibility: "hidden"});
   const marks = o.series.filter(x => !x.thin && !x.dots).map(sr => ({sr, c: s("circle", {r: 4, fill: sr.color, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden"})}));
