@@ -196,12 +196,12 @@ hour old, or when you press **Sync**.
 
 | Tab | What's on it |
 |---|---|
-| Fitness | Form, fitness and fatigue, weekly load by sport, today's recovery numbers |
+| Fitness | Form, fitness and fatigue (hover for any day's numbers and activities), weekly load by sport, today's recovery numbers |
 | Training | Hours and distance by sport, time in HR and power zones, year-over-year totals |
 | Recovery | HRV against your normal range, resting HR, sleep stages and score, Body Battery, stress |
 | Performance | Power curve, FTP, VO2max, race predictions, efficiency trends, personal records |
-| Calendar | 12-month load heatmap, month view with completed and planned workouts |
-| Activities | Searchable, sortable list; click one for its charts, route shape and laps |
+| Calendar | Week rows with a weekly summary, a card per activity with its lap-by-lap intensity, planned workouts (Garmin and intervals.icu), the weather forecast for the coming days, and a 12-month load heatmap |
+| Activities | Searchable, sortable list; click one for its charts, laps and a map that shows where you were as you move the mouse over the charts |
 
 Pool swims open with an **Intervals** chart (one bar per block you swam between
 two rests, as wide as it lasted, taller = faster pace), a **Per length** chart
@@ -212,8 +212,11 @@ The date range and sport filters at the top apply to everything below them.
 
 - **Fitness numbers won't match other apps.** Fitness and fatigue are 42- and 7-day
   exponential averages of Garmin's training load, which is not TSS.
-- **Privacy:** it listens on this computer only, makes no requests except to
-  Garmin, and never changes anything on your Garmin account. The cached data is in
+- **Privacy:** it listens on this computer only and never changes anything on your
+  Garmin account. Besides Garmin it contacts: [Open-Meteo](https://open-meteo.com) for
+  the weather forecast (only the start point of your latest outdoor activity, rounded
+  to about 10 km), OpenStreetMap for map images (it sees which map area you look at),
+  and intervals.icu for planned workouts if you connected it. The cached data is in
   `.garminconnect/dashboard_cache.sqlite` in your home folder, next to your tokens.
   Delete that file to start over; the next sync rebuilds it.
 - The Garmin tools in Claude work without the dashboard.

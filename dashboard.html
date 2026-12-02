@@ -14,6 +14,7 @@
   --z1: #86b6ef; --z2: #5598e7; --z3: #2a78d6; --z4: #1c5cab; --z5: #104281; --z6: #0d366b; --z7: #082a55;
   --good: #0ca30c; --good-text: #006300; --warning: #fab219; --critical: #d03b3b;
   --good-wash: rgba(12,163,12,.09); --critical-wash: rgba(208,59,59,.09);
+  --i1: #8fd0b4; --i2: #2fae6e; --i3: #b9cd3a; --i4: #f4c22f; --i5: #f59335; --i6: #e75d34; --i7: #c8304a;
   --zi1: #0b0b0b; --zi2: #fff; --zi3: #fff; --zi4: #fff; --zi5: #fff; --zi6: #fff; --zi7: #fff;
 }
 :root[data-theme="dark"] {
@@ -24,6 +25,7 @@
   --accent: #9085e9; --fatigue: #d55181;
   --z1: #184f95; --z2: #256abf; --z3: #3987e5; --z4: #6da7ec; --z5: #9ec5f4; --z6: #b7d3f6; --z7: #cde2fb;
   --good-text: #0ca30c; --good-wash: rgba(12,163,12,.14); --critical-wash: rgba(208,59,59,.16);
+  --i1: #3f8f72; --i2: #2b9a60; --i3: #a7b838; --i4: #e2b22c; --i5: #e68530; --i6: #d9532f; --i7: #c43b52;
   --zi1: #fff; --zi2: #fff; --zi3: #fff; --zi4: #0b0b0b; --zi5: #0b0b0b; --zi6: #0b0b0b; --zi7: #0b0b0b;
 }
 * { box-sizing: border-box; }
@@ -108,22 +110,71 @@ th button { background: none; border: 0; padding: 0; cursor: pointer; font-weigh
 #tip .r.long b { min-width: 34px; text-align: right; }
 #tip .r span { color: var(--ink2); }
 #tip .n { color: var(--muted); font-size: 11.5px; margin-top: 5px; line-height: 1.35; }
-.cal { display: grid; grid-template-columns: repeat(7, minmax(112px, 1fr)) 104px; gap: 1px; background: var(--grid); border: 1px solid var(--grid); border-radius: 8px; overflow: hidden; min-width: 900px; }
-.cal > div { background: var(--surface); padding: 5px 6px; min-height: 92px; min-width: 0; }
-.cal .dow { min-height: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
-.cal .out { background: var(--page); }
-.cal .today .num { background: var(--ink); color: var(--surface); border-radius: 4px; padding: 0 5px; font-weight: 600; }
-.num { color: var(--muted); font-size: 12px; display: inline-block; margin-bottom: 3px; }
-.chip { display: block; text-decoration: none; padding: 3px 5px; margin-bottom: 3px; border-radius: 5px; background: var(--wash); font-size: 12px; line-height: 1.3; }
-.chip:hover { outline: 1px solid var(--axis); }
-.chip .ttl { display: flex; align-items: center; gap: 5px; font-weight: 600; }
-.chip .ttl span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip .meta { color: var(--ink2); }
-.chip.plan { background: none; border: 1px solid var(--axis); }
-.chip.plan .meta { color: var(--muted); }
-.wk { font-size: 12px; color: var(--ink2); }
-.wk b { display: block; color: var(--ink); font-size: 13px; }
+.cal2-wrap { overflow-x: auto; }
+.cal2 { display: grid; grid-template-columns: 182px repeat(7, minmax(126px, 1fr)); min-width: 1090px; border-top: 1px solid var(--grid); }
+.cal2 > div { border-bottom: 1px solid var(--grid); padding: 7px 5px 10px; min-width: 0; }
+.cal2 .day { border-left: 1px solid var(--grid); }
+.cal2 .day.today { background: var(--wash); box-shadow: inset 2px 0 0 var(--accent); }
+.dh { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 7px; }
+.dh-date { color: var(--muted); font-size: 12px; }
+.today .dh-date { color: var(--accent); font-weight: 600; }
+.wx { display: flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1.15; color: var(--ink2); }
+.wx .t { text-align: right; font-variant-numeric: tabular-nums; }
+.wx .t b { color: var(--ink); }
+.wx small { color: var(--muted); font-size: 10.5px; }
+.wx-ico { flex: none; }
+.wx-cloud { fill: var(--surface); stroke: var(--muted); stroke-width: 1.4; stroke-linejoin: round; }
+.wx-sun { fill: var(--warning); }
+.wx-ray, .wx-fog, .wx-drop { stroke-width: 1.5; stroke-linecap: round; }
+.wx-ray { stroke: var(--warning); }
+.wx-fog { stroke: var(--muted); }
+.wx-drop { stroke: var(--run); }
+.wx-snow { fill: var(--muted); }
+.wx-bolt { fill: var(--warning); }
+.ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ico.wind { color: var(--ink2); }
+.wk2 { font-size: 12px; color: var(--ink2); scroll-margin-top: 64px; padding-right: 10px !important; }
+.wk2 h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink); }
+.wk2 h3 span { color: var(--muted); font-weight: 400; }
+.wk2 .kv { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; }
+.wk2 .kv b { color: var(--ink); text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wk2 table { font-size: 12px; margin-top: 8px; }
+.wk2 td { padding: 1px 3px; border: 0; }
+.ac { display: block; text-decoration: none; color: var(--ink); border-radius: 7px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,.08); overflow: hidden; margin-bottom: 7px; font-size: 12px; line-height: 1.35; }
+a.ac:hover { box-shadow: 0 2px 9px rgba(0,0,0,.18); }
+.ac-head { display: flex; align-items: center; gap: 6px; background: var(--sp); color: #fff; font-weight: 600; font-size: 13px; padding: 3px 7px; white-space: nowrap; }
+.ac-head .r { margin-left: auto; }
+.ac-head .src { font-size: 11px; font-weight: 500; }
+.ac-body { padding: 4px 7px 6px; text-align: center; }
+.ac-nums { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ac-nums .hr { color: var(--critical); }
+.ac-load { color: var(--ink2); }
+.ac-load b { color: var(--ink); }
+.prof-box { margin: 5px -7px 4px; height: 30px; border-top: 1px dashed var(--grid); }
+.prof-box.none { height: 0; margin: 2px 0 0; border: 0; }
+.prof { display: block; width: 100%; height: 30px; }
+.ac-name { color: var(--ink2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ac.plan { background: none; border: 1.5px dashed var(--sp); box-shadow: none; }
+.ac.plan .ac-head { background: none; color: var(--sp); }
+.small-muted { color: var(--muted); font-size: 12.5px; }
+.ff-read { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; margin: 8px 0 2px; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.ff-read b { color: var(--ink); font-size: 15px; }
+.ff-read .d { font-size: 13px; min-width: 150px; }
+.ff-acts { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin-top: 4px; }
+.ff-act { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 7px; text-decoration: none; font-size: 12.5px; color: var(--ink2); }
+.ff-act b { color: var(--ink); font-weight: 600; }
+.ff-act:hover { background: var(--wash); }
 .route { display: block; width: 100%; }
+.side { align-content: start; align-self: start; position: sticky; top: 62px; }
+.map { position: relative; overflow: hidden; border-radius: 8px; background: var(--wash); touch-action: none; cursor: grab; user-select: none; }
+.map:active { cursor: grabbing; }
+.map img { position: absolute; width: 256px; height: 256px; pointer-events: none; }
+:root[data-theme="dark"] .map img { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.85); }
+.map-svg { position: absolute; left: 0; top: 0; pointer-events: none; }
+.map-zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 3px; }
+.map-btn { width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); cursor: pointer; font-size: 16px; line-height: 1; }
+.map-btn:hover { background: var(--page); }
+.map-attr { position: absolute; right: 0; bottom: 0; font-size: 10.5px; padding: 1px 6px; background: var(--surface); opacity: .85; color: var(--ink2); border-top-left-radius: 6px; }
 </style>
 </head>
 <body>
@@ -206,12 +257,12 @@ const SPORT_KEYS = Object.keys(SPORTS);
 const RANGES = {"1w": 7, "6w": 42, "3m": 91, "6m": 182, "1y": 365, "2y": 730, "All": null};
 const TABS = [["fitness", "Fitness"], ["training", "Training"], ["recovery", "Recovery"],
               ["performance", "Performance"], ["calendar", "Calendar"], ["activities", "Activities"]];
-const S = {range: "6w", sport: "all", search: "", sort: ["day", -1], shown: 100, calMonth: null, data: null};
+const S = {range: "6w", sport: "all", search: "", sort: ["day", -1], shown: 100, calBack: null, calAhead: 2, calJump: false, data: null};
 const FITNESS_DAYS = 42, FATIGUE_DAYS = 7;
 
 function sportOf(type) {
   if (/run/.test(type)) return "run";
-  if (/cycl|bik|virtual_ride/.test(type)) return "bike";
+  if (/cycl|bik|ride/.test(type)) return "bike";
   if (/swim/.test(type)) return "swim";
   return "other";
 }
@@ -241,7 +292,7 @@ function prepare(raw) {
   }));
   const today = dn(raw.today);
   const days = new Map(Object.entries(raw.days).map(([k, v]) => [dn(k), cleanDay(v)]));
-  return {acts, rawActs: sorted, days, today, profile: raw.profile || {}, runLaps: raw.runLaps || {}, lastSync: raw.lastSync, staleAfter: raw.staleAfter, cache: {}};
+  return {acts, rawActs: sorted, days, today, profile: raw.profile || {}, runLaps: raw.runLaps || {}, weather: raw.weather, lastSync: raw.lastSync, staleAfter: raw.staleAfter, cache: {}};
 }
 const inSport = a => S.sport === "all" || a.sport === S.sport;
 const useMonths = () => RANGES[S.range] == null || RANGES[S.range] > 200;
@@ -668,22 +719,11 @@ function viewFitness(main) {
   const metricsTable = () => ({cols: ["Date", {name: "Fitness", n: 1}, {name: "Fatigue", n: 1}, {name: "Form %", n: 1}],
     rows: days.map((d, i) => [fmtDay(d), one(ctlV[i]), one(atlV[i]), int(formV[i])]).reverse()});
   main.append(h("div", {class: "section"}, card({
-    title: "Fitness and fatigue", sub: "Fitness is your training load averaged over 6 weeks: it grows slowly with steady training. " +
-      "Fatigue is the last 7 days: it jumps after hard days and drops quickly when you rest",
-    legend: [seriesKey("var(--accent)", "Fitness"), seriesKey("var(--fatigue)", "Fatigue")], table: metricsTable,
-    draw: (el, W) => lineChart(el, W, {x: days, h: 250, zero: true, aria: "Fitness and fatigue over time",
-      series: [{name: "Fatigue", color: "var(--fatigue)", values: atlV, label: true, fmt: int}, {name: "Fitness", color: "var(--accent)", values: ctlV, label: true, fmt: int}]}),
-  })));
-  main.append(h("div", {class: "section"}, card({
-    title: "Form", sub: "How fresh you are: (fitness − fatigue) ÷ fitness. −10 to −30 % is productive training, " +
-      "below −30 % is a lot of stress at once, +5 to +20 % is rested and ready to race", table: metricsTable,
-    draw: (el, W) => {
-      const vs = formV.filter(v => v != null);
-      lineChart(el, W, {x: days, h: 190, aria: "Form over time", yFmt: v => int(v) + "%", yMin: Math.max(-90, Math.min(-40, ...vs)), yMax: Math.min(70, Math.max(30, ...vs)),
-        bands: FORM_ZONES.map(z => ({lo: Math.max(z.lo, -200), hi: Math.min(z.hi, 200), label: z.name, wash: z.wash})),
-        series: [{name: "Form", color: "var(--ink)", values: formV, tipFmt: v => signed(v, int) + "%"}],
-        tipExtra: i => formV[i] == null ? [] : [{value: zoneOf(formV[i]).name, name: ""}]});
-    },
+    title: "Fitness, fatigue and form", sub: "Fitness is your training load averaged over 6 weeks: it grows slowly with steady training. " +
+      "Fatigue is the last 7 days: it jumps after hard days and drops quickly when you rest. Form is how fresh you are: " +
+      "(fitness − fatigue) ÷ fitness; −10 to −30 % is productive training, +5 to +20 % is rested and ready to race. Hover to see any day",
+    legend: [seriesKey("var(--accent)", "Fitness"), seriesKey("var(--fatigue)", "Fatigue"), seriesKey("var(--ink2)", "Form")], table: metricsTable,
+    draw: (el, W) => fitnessFormChart(el, W, {days, ctl: ctlV, atl: atlV, form: formV}),
   })));
   const b = bucketSeries(rangeActs(), a => a.load);
   main.append(h("div", {class: "section"}, card({
@@ -692,6 +732,77 @@ function viewFitness(main) {
     draw: (el, W) => stackChart(el, W, {...b, h: 220, aria: "Training load over time, by sport", bandTitle: bucketTitle, tipFmt: int}),
   })));
   main.append(h("p", {class: "note"}, "Load is Garmin's training load per activity, the only load figure Garmin has for every sport. Other apps calculate load differently, so the fitness numbers won't match them; the trend and the form percentage are what compare. Garmin's load jumps more from day to day than other load figures, so treat the form zones as a guide rather than a verdict."));
+}
+
+/* Fitness, fatigue and form in one chart (like intervals.icu): two panels on one time axis, so the
+   lines line up. Hovering shows no floating tooltip: the row above the chart and the activity list
+   below it show the day under the pointer, and go back to the last day when the pointer leaves. */
+function fitnessFormChart(el, W, o) {
+  const {days, ctl, atl, form} = o, n = days.length;
+  const m = {l: 44, r: 84}, topT = 8, topH = 200, gap = 32, botH = 120, axisH = 22;
+  const botT = topT + topH + gap, H = botT + botH + axisH;
+  const X = i => m.l + (n > 1 ? i / (n - 1) : .5) * (W - m.l - m.r);
+  const loads = [...ctl, ...atl].filter(v => v != null);
+  if (!loads.length) { el.replaceChildren(h("div", {class: "empty"}, "No data in this range")); return; }
+  const yt = niceTicks(0, Math.max(...loads, 1), 4), yMax = yt[yt.length - 1];
+  const Yt = v => topT + topH - v / yMax * topH;
+  const fv = form.filter(v => v != null);
+  const ft = niceTicks(Math.max(-90, Math.min(-40, ...fv)), Math.min(70, Math.max(30, ...fv)), 3), f0 = ft[0], f1 = ft[ft.length - 1];
+  const Yb = v => botT + (f1 - Math.max(f0, Math.min(f1, v))) / (f1 - f0) * botH;
+  const svg = s("svg", {width: W, height: H, role: "img", "aria-label": "Fitness, fatigue and form over time"});
+
+  for (const v of yt) svg.append(s("line", {x1: m.l, x2: W - m.r, y1: Yt(v), y2: Yt(v), stroke: v ? "var(--grid)" : "var(--axis)"}),
+                                 s("text", {x: m.l - 6, y: Yt(v) + 4, "text-anchor": "end"}, axisNum(v)));
+  for (const z of FORM_ZONES) {
+    const hi = Math.min(z.hi, f1), lo = Math.max(z.lo, f0);
+    if (hi <= lo) continue;
+    if (z.wash) svg.append(s("rect", {x: m.l, y: Yb(hi), width: W - m.l - m.r, height: Yb(lo) - Yb(hi), fill: z.wash}));
+    if (Yb(lo) - Yb(hi) > 12) svg.append(s("text", {x: W - m.r + 8, y: (Yb(lo) + Yb(hi)) / 2 + 4}, z.name));
+  }
+  for (const v of ft) svg.append(s("line", {x1: m.l, x2: W - m.r, y1: Yb(v), y2: Yb(v), stroke: v ? "var(--grid)" : "var(--axis)"}),
+                                 s("text", {x: m.l - 6, y: Yb(v) + 4, "text-anchor": "end"}, `${int(v)}%`));
+  for (const tk of dateTicks(days[0], days[n - 1], W - m.l - m.r))
+    svg.append(s("text", {x: X(tk.v - days[0]), y: H - 6, "text-anchor": "middle"}, tk.label));
+
+  const path = (arr, Y) => { let d = "", pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; }); return d; };
+  const firstFit = ctl.findIndex(v => v != null);
+  if (firstFit >= 0) svg.append(s("path", {d: `${path(ctl, Yt)}L${X(n - 1)} ${Yt(0)}L${X(firstFit)} ${Yt(0)}Z`, fill: "var(--accent)", opacity: .1}));
+  svg.append(s("path", {d: path(ctl, Yt), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round"}),
+             s("path", {d: path(atl, Yt), fill: "none", stroke: "var(--fatigue)", "stroke-width": 1.5, "stroke-linejoin": "round"}),
+             s("path", {d: path(form, Yb), fill: "none", stroke: "var(--ink2)", "stroke-width": 1.75, "stroke-linejoin": "round"}));
+
+  const cross = s("line", {y1: topT, y2: botT + botH, stroke: "var(--axis)"});
+  const dots = [[ctl, Yt, "var(--accent)"], [atl, Yt, "var(--fatigue)"], [form, Yb, "var(--ink2)"]].map(([arr, Y, color]) =>
+    ({arr, Y, c: s("circle", {r: 4, fill: color, stroke: "var(--surface)", "stroke-width": 2})}));
+  svg.append(cross, ...dots.map(x => x.c));
+
+  const read = h("div", {class: "ff-read", "aria-live": "polite"}), list = h("div", {class: "ff-acts"});
+  const last = (() => { let i = n - 1; while (i > 0 && ctl[i] == null) i--; return i; })();
+  function show(i) {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i));
+    for (const {arr, Y, c} of dots) {
+      const v = arr[i];
+      c.setAttribute("visibility", v == null ? "hidden" : "visible");
+      if (v != null) { c.setAttribute("cx", X(i)); c.setAttribute("cy", Y(v)); }
+    }
+    const f = form[i], zone = f == null ? null : zoneOf(f);
+    read.replaceChildren(h("b", {class: "d"}, fmtDayW(days[i])),
+      h("span", null, "Fitness ", h("b", {style: "color:var(--accent)"}, int(ctl[i]))),
+      h("span", null, "Fatigue ", h("b", {style: "color:var(--fatigue)"}, int(atl[i]))),
+      h("span", null, "Form ", h("b", null, f == null ? "–" : `${signed(f, int)} %`), zone ? ` ${zone.name}` : null));
+    const acts = S.data.acts.filter(a => a.day === days[i] && inSport(a));
+    list.replaceChildren(...(acts.length ? acts.map(a => h("a", {class: "ff-act", href: `#activity/${a.id}`},
+      h("span", {style: `color:${SPORTS[a.sport].color}`}, sportIcon(a.sport)), h("b", null, a.name),
+      h("span", null, [shortDur(a.moving), a.dist ? km(a.dist) : null, a.load ? `load ${int(a.load)}` : null, a.hr ? `${int(a.hr)} bpm` : null,
+        a.speed && a.sport !== "other" ? paceFor(a.sport, a.speed) : null, a.np || a.power ? `${int(a.np || a.power)} W` : null].filter(Boolean).join(" · "))))
+      : [h("span", {class: "small-muted"}, "Rest day")]));
+  }
+  bindHover(svg, n, e => {
+    const x = e.clientX - svg.getBoundingClientRect().left;
+    return Math.max(0, Math.min(n - 1, Math.round((x - m.l) / (W - m.l - m.r) * (n - 1))));
+  }, i => show(i), () => show(last));
+  show(last);
+  el.replaceChildren(read, svg, list);
 }
 
 /* ---------------------------------------------------------------- Training tab */
@@ -1136,18 +1247,203 @@ function viewPerformance(main) {
   }
 }
 
-/* ---------------------------------------------------------------- Calendar tab */
+/* ---------------------------------------------------------------- Calendar tab
+   Like intervals.icu: one row per week with a summary on the left, then one column per day
+   with a card per activity (its laps drawn as a small intensity profile), planned workouts
+   from Garmin and intervals.icu, and the weather forecast from today on. */
+const ICON_PARTS = {
+  bike: [["circle", {cx: 3.8, cy: 11, r: 2.8}], ["circle", {cx: 12.2, cy: 11, r: 2.8}], ["path", {d: "M3.8 11 6.5 5.5h5L12.2 11M6.5 5.5 8.6 11l2.9-5.5M5.2 3.6h2.6"}]],
+  run: [["circle", {cx: 10.5, cy: 2.6, r: 1.6}], ["path", {d: "M9.5 5.2 7.4 9.2l2.6 2.3-1 3.6M7.4 9.2 4.6 12.4M9.2 5.6l3 2.3M9.2 5.6 5.8 6.4"}]],
+  swim: [["circle", {cx: 11.5, cy: 5, r: 1.6}], ["path", {d: "M2.5 9.2 6.8 7l2.4 2.4M1 12.5c1.2-1 2.3-1 3.5 0s2.3 1 3.5 0 2.3-1 3.5 0 2.3 1 3.5 0"}]],
+  other: [["path", {d: "M2 8h12M3.5 5v6M12.5 5v6M1.5 6.5v3M14.5 6.5v3"}]],
+};
+const sportIcon = sport => s("svg", {viewBox: "0 0 16 16", width: 15, height: 15, class: "ico", "aria-hidden": "true"},
+  ICON_PARTS[sport].map(([tag, attrs]) => s(tag, attrs)));
+const shortDur = sec => { const m = Math.round((sec || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}m` : `${m}m`; };
+function isoWeek(d) { const thu = monday(d) + 3, jan4 = dn(iso(thu).slice(0, 4) + "-01-04"); return 1 + Math.floor((thu - monday(jan4)) / 7); }
+
+/* Lap profile: bar width = lap time, height and colour = intensity. Bike laps with power use
+   % FTP (Coggan's 7 zones); everything else uses lap heart rate against Garmin's HR zones. */
+const POWER_FLOORS = [0.55, 0.75, 0.90, 1.05, 1.20, 1.50];
+const HR_STEP = [1, 2, 4, 5, 7]; // 5 HR zones on the 7-step intensity colours
+const LAPS = {};                 // activity id -> [[s, m, hr, W], ...] or null; survives re-syncs
+function hrFloors(sport) {
+  const z = S.data.profile.hrZones, list = (Array.isArray(z) ? z : z ? [z] : []).filter(x => x && x.zone2Floor);
+  const want = sport === "run" ? /RUN/i : sport === "bike" ? /CYCL|BIK/i : /DEFAULT/i;
+  const pick = list.find(x => want.test(x.sport || "")) || list.find(x => /DEFAULT/i.test(x.sport || "")) || list[0];
+  return pick ? [pick.zone2Floor, pick.zone3Floor, pick.zone4Floor, pick.zone5Floor] : null;
+}
+function lapBars(a, laps) {
+  const f = S.data.profile.ftp, ftp = f && f.functionalThresholdPower, floors = hrFloors(a.sport), max = hrMax();
+  const usePower = a.sport === "bike" && ftp && laps.some(l => l[3]);
+  if (!laps.length || !laps.some(l => l[2] || l[3])) return null;
+  return laps.map(([secs, m, hr, w]) => {
+    if ((a.sport === "swim" && !m) || !(usePower ? w : hr)) return {secs, height: 0};  // swim rests are gaps
+    if (usePower) { const r = w / ftp; return {secs, height: Math.max(Math.min(r / 1.4, 1), .1), step: 1 + POWER_FLOORS.filter(x => r >= x).length}; }
+    const zone = floors ? floors.filter(x => hr >= x).length : Math.min(4, Math.max(0, Math.floor((hr / max - .5) * 10)));
+    return {secs, height: Math.max(Math.min((hr / max - .5) / .5, 1), .1), step: HR_STEP[zone]};
+  });
+}
+function profileSvg(bars) {
+  const W = 160, H = 30, total = bars.reduce((t, b) => t + b.secs, 0) || 1;
+  const svg = s("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", class: "prof", "aria-hidden": "true"});
+  let x = 0;
+  for (const b of bars) {
+    const w = b.secs / total * W;
+    if (b.height > 0) svg.append(s("rect", {x: x.toFixed(2), y: (H - b.height * H).toFixed(2), width: Math.max(w - .4, .4).toFixed(2), height: (b.height * H).toFixed(2), fill: `var(--i${b.step})`}));
+    x += w;
+  }
+  return svg;
+}
+function fillProfile(box, a) {
+  const bars = LAPS[a.id] && lapBars(a, LAPS[a.id]);
+  box.classList.toggle("none", !bars);
+  box.replaceChildren(...(bars ? [profileSvg(bars)] : []));
+}
+async function loadLaps(queue, token) {
+  // One at a time, newest first: each is at most one Garmin call, cached on this PC afterwards.
+  queue.sort((x, y) => y[0].day - x[0].day);
+  for (const [a, box] of queue) {
+    if (token !== renderToken) return;
+    if (!(a.id in LAPS)) {
+      try {
+        const r = await fetch(`api/laps/${a.id}`);
+        if (r.status === 429) return;  // Garmin wants a break; the next visit carries on
+        LAPS[a.id] = r.ok ? (await r.json()).laps || null : null;
+      } catch { return; }
+    }
+    if (token === renderToken) fillProfile(box, a);
+  }
+}
+
+function actCard(a, queue) {
+  const sp = SPORTS[a.sport], watts = a.np || a.power;
+  const second = a.sport === "bike" ? (watts ? `${int(watts)} W` : a.speed ? paceFor("bike", a.speed) : null)
+    : a.sport === "run" || a.sport === "swim" ? (a.speed ? paceFor(a.sport, a.speed) : null) : null;
+  const box = h("div", {class: "prof-box"});
+  if (a.id in LAPS) fillProfile(box, a); else queue.push([a, box]);
+  return h("a", {class: "ac", href: `#activity/${a.id}`, style: `--sp:${sp.color}`},
+    h("div", {class: "ac-head"}, sportIcon(a.sport), h("span", null, shortDur(a.moving)), a.dist ? h("span", {class: "r"}, km(a.dist)) : null),
+    h("div", {class: "ac-body"},
+      h("div", {class: "ac-nums"}, a.hr ? h("span", {class: "hr"}, `${int(a.hr)} bpm`) : null, second ? h("span", null, second) : null),
+      a.load ? h("div", {class: "ac-load"}, "Load ", h("b", null, int(a.load))) : null,
+      box, h("div", {class: "ac-name"}, a.name)));
+}
+function planCard(p) {
+  const sport = sportOf(p.sport || ""), from = p.source || "Garmin";
+  return h("div", {class: "ac plan", style: `--sp:${SPORTS[sport].color}`, title: `Planned on ${from === "Garmin" ? "Garmin Connect" : from}`},
+    h("div", {class: "ac-head"}, sportIcon(sport), h("span", null, p.secs ? shortDur(p.secs) : "Planned"), h("span", {class: "r src"}, from)),
+    h("div", {class: "ac-body"}, p.load ? h("div", {class: "ac-load"}, "Load ", h("b", null, int(p.load))) : null, h("div", {class: "ac-name"}, p.name || "Workout")));
+}
+
+/* Weather (Open-Meteo daily forecast, WMO weather codes). */
+const wxKind = c => c === 0 ? "sun" : c <= 2 ? "part" : c === 3 ? "cloud" : c <= 48 ? "fog" : c <= 57 ? "drizzle" : c <= 67 ? "rain" : c <= 77 ? "snow" : c <= 82 ? "rain" : c <= 86 ? "snow" : "storm";
+const WX_NAME = {sun: "Clear", part: "Partly cloudy", cloud: "Cloudy", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow", storm: "Thunderstorm"};
+const compass = deg => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
+function weatherIcon(kind) {
+  const svg = s("svg", {viewBox: "0 0 24 24", width: 24, height: 24, class: "wx-ico", "aria-hidden": "true"});
+  const cloud = dy => s("path", {class: "wx-cloud", transform: `translate(0 ${dy})`, d: "M6.5 17.5h11a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 8.2 9.3a4.1 4.1 0 0 0-1.7 8.2z"});
+  const sun = (cx, cy, r, ray) => [s("circle", {class: "wx-sun", cx, cy, r}), ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => {
+    const t = k * Math.PI / 4, c = Math.cos(t), si = Math.sin(t);
+    return s("line", {class: "wx-ray", x1: cx + c * (r + 1.6), y1: cy + si * (r + 1.6), x2: cx + c * (r + 1.6 + ray), y2: cy + si * (r + 1.6 + ray)});
+  })];
+  const below = (kind, xs) => xs.map(x => kind === "snow" ? s("circle", {class: "wx-snow", cx: x, cy: 19.5, r: 1.1})
+    : s("line", {class: "wx-drop", x1: x, y1: 17, x2: x - (kind === "rain" ? 1.5 : .6), y2: kind === "rain" ? 21.5 : 19.5}));
+  if (kind === "sun") svg.append(...sun(12, 12, 4, 2.2));
+  else if (kind === "part") svg.append(...sun(8.5, 8, 3, 1.6), cloud(2));
+  else if (kind === "cloud") svg.append(cloud(0));
+  else if (kind === "fog") svg.append(...[8, 12, 16].map((y, i) => s("line", {class: "wx-fog", x1: 4 + i, y1: y, x2: 20 - i, y2: y})));
+  else if (kind === "storm") svg.append(cloud(-4), s("path", {class: "wx-bolt", d: "M13 13.5 10 18.5h2.5L11 23l4-6h-2.5l1.5-3.5z"}));
+  else svg.append(cloud(-4), ...below(kind, [9, 13, 17]));
+  return svg;
+}
+function dayHead(d) {
+  const D = S.data, w = D.weather && D.weather.days && D.weather.days[iso(d)];
+  const label = h("div", {class: "dh-date"}, `${dowFmt.format(toDate(d))} ${dayShort.format(toDate(d))}`);
+  if (!w || d < D.today || w.tmax == null) return h("div", {class: "dh"}, label);
+  const kind = wxKind(w.code);
+  const title = `${WX_NAME[kind]}, ${int(w.tmin)} to ${int(w.tmax)} °C` + (w.rain ? `, ${one(w.rain)} mm rain` : "")
+    + `, wind ${int(w.wind)} km/h from ${compass(w.dir)} (gusts ${int(w.gust)})`;
+  return h("div", {class: "dh"}, label, h("div", {class: "wx", title, role: "img", "aria-label": title},
+    weatherIcon(kind),
+    h("span", {class: "t"}, h("b", null, `${int(w.tmax)}°`), h("br"), `${int(w.tmin)}°`),
+    s("svg", {viewBox: "0 0 16 16", width: 14, height: 14, class: "ico wind", "aria-hidden": "true"},
+      s("path", {d: "M8 2.5v11M8 2.5 4.8 6M8 2.5 11.2 6", transform: `rotate(${(w.dir + 180) % 360} 8 8)`})),
+    h("span", {class: "t"}, int(w.wind), h("br"), h("small", null, int(w.gust)))));
+}
+
+function weekSummary(w, acts) {
+  const D = S.data, end = Math.min(w + 6, D.today);
+  const kv = [["Time", shortDur(sumOf(acts, a => a.moving))], ["Load", int(sumOf(acts, a => a.load))],
+              ["Distance", km(sumOf(acts, a => a.dist))], ["Climb", `${int(sumOf(acts, a => a.elev))} m`],
+              ["kcal", int(sumOf(acts, a => a.raw.calories))]];
+  const fit = end >= w ? fitnessSeries("all") : null, i = fit ? fit.index(end) : -1;
+  if (fit && i >= 0 && fit.ctl[i] != null) {
+    const form = fit.form[i];
+    kv.push(["Fitness", h("span", {style: "color:var(--accent)"}, int(fit.ctl[i]))], ["Fatigue", h("span", {style: "color:var(--fatigue)"}, int(fit.atl[i]))],
+            ["Form", form == null ? "–" : h("span", {style: `color:${zoneOf(form).color}`}, `${signed(Math.round(form), int)} %`)]);
+  }
+  const sports = SPORT_KEYS.filter(k => acts.some(a => a.sport === k));
+  return h("div", {class: "wk2", id: w === monday(D.today) ? "thisWeek" : null},
+    h("h3", null, `Week ${isoWeek(w)}`, h("span", null, ` ${dayShort.format(toDate(w))}`)),
+    acts.length || kv.length > 5 ? h("div", {class: "kv"}, kv.map(([k, v]) => [h("span", null, k), h("b", null, v)])) : null,
+    sports.length ? h("table", null, h("tbody", null, sports.map(k => {
+      const list = acts.filter(a => a.sport === k), dist = sumOf(list, a => a.dist);
+      return h("tr", null, h("td", {style: `color:${SPORTS[k].color}`, title: SPORTS[k].label}, sportIcon(k)),
+        h("td", {class: "n"}, shortDur(sumOf(list, a => a.moving))), h("td", {class: "n"}, dist ? km(dist) : "–"),
+        h("td", {class: "n"}, int(sumOf(list, a => a.load))));
+    }))) : null);
+}
+
 function viewCalendar(main) {
-  const D = S.data;
-  if (S.calMonth == null) S.calMonth = monthStart(D.today);
-  const first = S.calMonth, next = dn(iso(first + 32).slice(0, 7) + "-01");
-  const to = D.today, from = monday(to - 364);
+  const D = S.data, thisWeek = monday(D.today);
+  if (S.calBack == null) { S.calBack = 1; S.calAhead = 2; }  // opens at the top: the year first, then last week onwards
+  const first = thisWeek - 7 * S.calBack, last = thisWeek + 7 * S.calAhead;
+  // Planned sessions from before today are hidden: done ones show as the activity, missed ones are history.
+  // The same workout can be on both calendars (intervals.icu can send to Garmin): show it once.
+  const seen = new Set(), planned = [];
+  for (const p of [...(D.profile.planned || []), ...(D.profile.plannedIcu || [])]) {
+    const key = `${p.day}|${(p.name || "").trim().toLowerCase()}`;
+    if (p.done || !p.day || dn(p.day) < D.today || seen.has(key)) continue;
+    seen.add(key); planned.push(p);
+  }
+  main.append(h("div", {class: "section"}, heatmapCard()));
+  const wx = D.weather;
+  main.append(h("div", {class: "filters"},
+    h("div", {class: "seg"},
+      h("button", {type: "button", onclick: () => { S.calBack += 4; render(); }}, "↑ Earlier weeks"),
+      h("button", {type: "button", onclick: () => { S.calBack = 1; S.calAhead = 2; S.calJump = true; render(); }}, "This week"),
+      h("button", {type: "button", onclick: () => { S.calAhead += 2; render(); }}, "Later weeks ↓")),
+    legend(SPORT_KEYS.map(k => seriesKey(SPORTS[k].color, SPORTS[k].label, true))),
+    wx && wx.days ? h("span", {class: "small-muted"}, `Weather${wx.place ? ` for ${wx.place}` : ""} from Open-Meteo (where you last trained outdoors)`) : null));
+  const grid = h("div", {class: "cal2"}), queue = [];
+  for (let w = first; w <= last; w += 7) {
+    const weekActs = D.acts.filter(a => a.day >= w && a.day < w + 7);
+    grid.append(weekSummary(w, weekActs));
+    for (let d = w; d < w + 7; d++) {
+      const plans = planned.filter(p => dn(p.day) === d);
+      grid.append(h("div", {class: "day" + (d === D.today ? " today" : d > D.today ? " future" : "")},
+        dayHead(d), weekActs.filter(a => a.day === d).map(a => actCard(a, queue)), plans.map(planCard)));
+    }
+  }
+  main.append(h("div", {class: "cal2-wrap"}, grid));
+  main.append(h("p", {class: "note"}, "Each card's small chart shows its laps: width is time, height and colour are intensity ",
+    "(% FTP for rides with power, otherwise heart rate against your Garmin zones). Dashed cards are planned workouts."));
+  loadLaps(queue, renderToken);
+  if (S.calJump) {
+    S.calJump = false;
+    requestAnimationFrame(() => { const el = document.getElementById("thisWeek"); if (el) el.scrollIntoView({block: "start"}); });
+  }
+}
+
+function heatmapCard() {
+  const D = S.data, to = D.today, from = monday(to - 364);
   const load = new Map(); for (const a of D.acts) if (a.day >= from) load.set(a.day, (load.get(a.day) || 0) + a.load);
   const positive = [...load.values()].filter(v => v > 0).sort((a, b) => a - b);
   const cut = q => positive.length ? positive[Math.floor(q * (positive.length - 1))] : 0;
   const cuts = [cut(.25), cut(.5), cut(.75), cut(.92)], ramp = ["var(--z1)", "var(--z2)", "var(--z3)", "var(--z4)", "var(--z5)"];
   const stepOf = v => { let i = 0; while (i < 4 && v > cuts[i]) i++; return i; };
-  main.append(h("div", {class: "section"}, card({
+  return card({
     title: "Last 12 months", sub: "Each square is a day, Monday at the top. Stronger colour means more training load",
     legend: [{name: "Rest", color: "var(--wash)", rect: true}, ...ramp.map((c, i) => ({name: i < 4 ? `up to ${int(cuts[i])}` : `over ${int(cuts[3])}`, color: c, rect: true}))],
     table: () => { const rows = []; for (let w = monday(to); w >= from; w -= 7) rows.push([fmtDay(w), int(dayRange(w, w + 6).reduce((t, d) => t + (load.get(d) || 0), 0))]); return {cols: ["Week of", {name: "Load", n: 1}], rows}; },
@@ -1173,36 +1469,7 @@ function viewCalendar(main) {
       }, hideTip);
       el.replaceChildren(svg);
     },
-  })));
-
-  main.append(h("div", {class: "filters"},
-    h("div", {class: "seg"},
-      h("button", {type: "button", "aria-label": "Previous month", onclick: () => { S.calMonth = monthStart(first - 1); render(); }}, "←"),
-      h("button", {type: "button", onclick: () => { S.calMonth = monthStart(D.today); render(); }}, "This month"),
-      h("button", {type: "button", "aria-label": "Next month", onclick: () => { S.calMonth = next; render(); }}, "→")),
-    h("strong", {style: "font-size:16px"}, monYearFmt.format(toDate(first))),
-    legend(SPORT_KEYS.map(k => seriesKey(SPORTS[k].color, SPORTS[k].label, true)))));
-  const start = monday(first), end = monday(next - 1) + 6;
-  // Planned sessions from before today are hidden: done ones show as the activity, missed ones are history.
-  const planned = (D.profile.planned || []).filter(p => !p.done && p.day && dn(p.day) >= D.today);
-  const cal = h("div", {class: "cal"}, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(t => h("div", {class: "dow"}, t)), h("div", {class: "dow"}, "Week"));
-  for (let w = start; w <= end; w += 7) {
-    let wkSecs = 0, wkLoad = 0, wkDist = 0;
-    for (let d = w; d < w + 7; d++) {
-      const acts = D.acts.filter(a => a.day === d), plans = planned.filter(p => dn(p.day) === d);
-      for (const a of acts) { wkSecs += a.moving; wkLoad += a.load; wkDist += a.dist; }
-      cal.append(h("div", {class: (d < first || d >= next ? "out " : "") + (d === D.today ? "today" : "")},
-        h("span", {class: "num"}, iso(d).slice(8).replace(/^0/, "")),
-        acts.map(a => h("a", {class: "chip", href: `#activity/${a.id}`},
-          h("div", {class: "ttl"}, h("span", {class: "dot", style: `background:${SPORTS[a.sport].color}`}), h("span", null, a.name)),
-          h("div", {class: "meta"}, [clock(a.moving), a.dist ? km(a.dist) : null, a.load ? `load ${int(a.load)}` : null].filter(Boolean).join(" · ")))),
-        plans.map(p => h("div", {class: "chip plan"},
-          h("div", {class: "ttl"}, h("span", {class: "dot", style: `background:${SPORTS[sportOf(p.sport || "")].color}`}), h("span", null, p.name || "Workout")),
-          h("div", {class: "meta"}, "Planned" + (p.secs ? ` · ${clock(p.secs)}` : ""))))));
-    }
-    cal.append(h("div", {class: "wk"}, wkSecs ? [h("b", null, hours(wkSecs)), `${km(wkDist)}`, h("br"), `load ${int(wkLoad)}`] : null));
-  }
-  main.append(h("div", {style: "overflow-x:auto"}, cal));
+  });
 }
 
 /* ---------------------------------------------------------------- Activities tab */
@@ -1250,6 +1517,63 @@ function routeSvg(route, color) {
     s("circle", {cx: a[0], cy: a[1], r: 4, fill: "var(--good)", stroke: "var(--surface)", "stroke-width": 2}),
     s("circle", {cx: b[0], cy: b[1], r: 4, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 2}));
 }
+/* ---------------------------------------------------------------- map
+   Map tiles from OpenStreetMap (free, no key; dark mode darkens them with a CSS filter), drawn without a map library: Web Mercator tiles in a
+   div, the route and a position marker in an SVG on top. The tile server learns which map area is
+   shown, nothing else. paint(i) moves the marker to sample i of the activity's streams. */
+const TILE = 256;
+const mercX = (lon, z) => (lon + 180) / 360 * TILE * 2 ** z;
+const mercY = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * TILE * 2 ** z; };
+function trackMap(lat, lon, color, H = 340) {
+  const pts = lat.map((v, i) => v != null && lon[i] != null && (v || lon[i]) ? [v, lon[i]] : null).filter(Boolean);
+  if (pts.length < 2) return null;
+  const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+  const box = h("div", {class: "map", style: `height:${H}px`}), tiles = h("div");
+  const svg = s("svg", {class: "map-svg", height: H});
+  const route = s("polyline", {fill: "none", stroke: color, "stroke-width": 3.5, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  const start = s("circle", {r: 5, fill: "var(--good)", stroke: "#fff", "stroke-width": 2});
+  const dot = s("circle", {r: 7, fill: color, stroke: "#fff", "stroke-width": 3, visibility: "hidden"});
+  svg.append(route, start, dot);
+  const st = {z: 1, cx: 0, cy: 0, W: 0};  // centre in world pixels at zoom z
+  let cur = null, drag = null;
+  const xy = (la, lo) => [mercX(lo, st.z) - st.cx + st.W / 2, mercY(la, st.z) - st.cy + H / 2];
+  function fit() {
+    const lo0 = Math.min(...lons), lo1 = Math.max(...lons), la0 = Math.min(...lats), la1 = Math.max(...lats);
+    let z = 17;
+    while (z > 2 && (mercX(lo1, z) - mercX(lo0, z) > st.W - 50 || mercY(la0, z) - mercY(la1, z) > H - 50)) z--;
+    st.z = z; st.cx = (mercX(lo0, z) + mercX(lo1, z)) / 2; st.cy = (mercY(la0, z) + mercY(la1, z)) / 2;
+  }
+  function place() {
+    const ok = cur != null && lat[cur] != null && lon[cur] != null;
+    dot.setAttribute("visibility", ok ? "visible" : "hidden");
+    if (ok) { const [x, y] = xy(lat[cur], lon[cur]); dot.setAttribute("cx", x); dot.setAttribute("cy", y); }
+  }
+  function draw() {
+    const x0 = st.cx - st.W / 2, y0 = st.cy - H / 2, n = 2 ** st.z;
+    const imgs = [];
+    for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x0 + st.W) / TILE); tx++)
+      for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(n - 1, Math.floor((y0 + H) / TILE)); ty++)
+        imgs.push(h("img", {alt: "", draggable: "false", style: `left:${(tx * TILE - x0).toFixed(1)}px;top:${(ty * TILE - y0).toFixed(1)}px`,
+          src: `https://tile.openstreetmap.org/${st.z}/${((tx % n) + n) % n}/${ty}.png`}));
+    tiles.replaceChildren(...imgs);
+    svg.setAttribute("width", st.W);
+    route.setAttribute("points", pts.map(([la, lo]) => xy(la, lo).map(v => v.toFixed(1)).join(",")).join(" "));
+    const [sx, sy] = xy(pts[0][0], pts[0][1]); start.setAttribute("cx", sx); start.setAttribute("cy", sy);
+    place();
+  }
+  const zoom = by => { const z = Math.max(2, Math.min(19, st.z + by)), f = 2 ** (z - st.z); st.cx *= f; st.cy *= f; st.z = z; draw(); };
+  box.append(tiles, svg,
+    h("div", {class: "map-zoom"},
+      h("button", {type: "button", class: "map-btn", "aria-label": "Zoom in", onclick: () => zoom(1)}, "+"),
+      h("button", {type: "button", class: "map-btn", "aria-label": "Zoom out", onclick: () => zoom(-1)}, "−"),
+      h("button", {type: "button", class: "map-btn", "aria-label": "Fit route", title: "Fit route", onclick: () => { fit(); draw(); }}, "⤢")),
+    h("div", {class: "map-attr"}, "© OpenStreetMap contributors"));
+  box.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; drag = {x: e.clientX, y: e.clientY, cx: st.cx, cy: st.cy}; box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => { if (!drag) return; st.cx = drag.cx - (e.clientX - drag.x); st.cy = drag.cy - (e.clientY - drag.y); draw(); });
+  box.addEventListener("pointerup", () => { drag = null; });
+  return {el: box, layout(W) { const first = !st.W; st.W = W; if (first) fit(); draw(); }, paint(i) { cur = i; place(); }};
+}
+
 function viewActivity(main, id) {
   const a = S.data.acts.find(x => x.id === id);
   main.append(h("p", {style: "margin:0 0 10px"}, h("a", {href: "#activities"}, "← All activities")));
@@ -1280,7 +1604,9 @@ function viewActivity(main, id) {
 }
 function drawActivity(host, a, d) {
   const st = d.streams, color = SPORTS[a.sport].color, t = st.t || [];
-  const group = [];
+  // The map (if the activity has GPS) follows the mouse over the charts: it listens in their hover group.
+  const map = st.lat && st.lon ? trackMap(st.lat, st.lon, color) : null;
+  const group = map ? [i => map.paint(i)] : [];
   const defs = [];
   const xTicks = W => timeTicks(t[t.length - 1] || 1, W);
   const clean = (arr, f = v => v) => arr.map(v => v == null ? null : f(v));
@@ -1296,11 +1622,13 @@ function drawActivity(host, a, d) {
   if (t.length) for (const def of defs) {
     left.append(card({title: def.title, sub: def.unit,
       table: () => ({cols: ["Time", {name: `${def.title} (${def.unit})`, n: 1}], rows: t.map((v, i) => [clock(v), def.values[i] == null ? null : (def.yFmt || int)(def.values[i])]).filter(r => r[1] != null)}),
-      draw: (el, W) => { group.length = Math.min(group.length, defs.length); lineChart(el, W, {x: t, h: 130, aria: def.title, group, invert: def.invert, yFmt: def.yFmt, zero: def.zero, clampPct: def.clampPct, ml: 46, xTicks: xTicks(W), xTitle: v => `At ${clock(v)}`, tickCount: 3,
+      draw: (el, W) => { group.length = Math.min(group.length, defs.length + (map ? 1 : 0)); lineChart(el, W, {x: t, h: 130, aria: def.title, group, invert: def.invert, yFmt: def.yFmt, zero: def.zero, clampPct: def.clampPct, ml: 46, xTicks: xTicks(W), xTitle: v => `At ${clock(v)}`, tickCount: 3,
         series: [{name: def.title, color: def.color, values: def.values, fmt: def.fmt, tipFmt: def.fmt}]}); }}));
   }
-  const side = h("div", {class: "grid", style: "align-content:start"});
-  if (d.route && d.route.length > 1) side.append(h("section", {class: "card"},
+  const side = h("div", {class: "grid side"});
+  if (map) side.append(card({title: "Map", sub: "Move the mouse over the charts to see where you were. Drag to move the map",
+    draw: (el, W) => { map.layout(W); el.replaceChildren(map.el); }}));
+  else if (d.route && d.route.length > 1) side.append(h("section", {class: "card"},
     h("div", {class: "card-head"}, h("div", null, h("h2", null, "Route"), h("p", null, "Shape only, no map tiles, so your location stays on this PC"))),
     routeSvg(d.route, color)));
   const zoneParts = ZONES5.map((z, i) => ({name: z.name, color: z.color, value: a.raw[z.key] || 0, ink: `var(--zi${i + 1})`}));

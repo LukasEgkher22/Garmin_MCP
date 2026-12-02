@@ -15,6 +15,8 @@ import re
 import sqlite3
 import threading
 import time
+import urllib.parse
+import urllib.request
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -27,6 +29,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+import intervals
 from server import TOKEN_DIR, api
 
 HTML_FILE = Path(__file__).with_name("dashboard.html")
@@ -41,7 +44,7 @@ CALL_PAUSE = 0.25       # seconds between Garmin calls
 STALE_AFTER = 3600      # the page triggers a sync if the last one is older than this
 STREAM_POINTS = 700     # per-activity chart resolution
 ROUTE_POINTS = 500
-DETAIL_VERSION = 2      # bump when read_details() returns new fields; older cached details are re-read
+DETAIL_VERSION = 3      # bump when read_details() returns new fields; older cached details are re-read
 ACTIVITY_LIST_VERSION = 2  # bump when slim_activity() keeps new fields; the next sync re-reads the full list
 LAP_FIELDS = (
     "startTimeGMT", "distance", "movingDuration", "duration", "averageSpeed", "averageHR", "maxHR",
@@ -66,10 +69,16 @@ ACTIVITY_FIELDS = (
     *(f"maxAvgPower_{s}" for s in (1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600)),
 )
 
+# Weather forecast for the calendar (Open-Meteo: free, no key). Only the rounded start point of the
+# latest outdoor activity is sent (1 decimal, about 10 km), never a route or anything else.
+WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+WEATHER_DAYS = 16
+
 # Metric key from Garmin's activity details -> short name used by the page.
 STREAMS = {"directHeartRate": "hr", "directSpeed": "speed", "directPower": "power",
            "directBikeCadence": "cad", "directDoubleCadence": "cad", "directRunCadence": "cad",
-           "directElevation": "ele", "sumDuration": "t", "sumDistance": "d"}
+           "directElevation": "ele", "sumDuration": "t", "sumDistance": "d",
+           "directLatitude": "lat", "directLongitude": "lon"}  # position for the map marker
 
 
 # ------------------------------------------------------------------- storage
@@ -83,6 +92,7 @@ def db() -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, json TEXT);
         CREATE TABLE IF NOT EXISTS details (id INTEGER PRIMARY KEY, json TEXT);
         CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, json TEXT);
+        CREATE TABLE IF NOT EXISTS lap_profiles (id INTEGER PRIMARY KEY, json TEXT);
     """)
     return con
 
@@ -215,6 +225,47 @@ def read_run_laps(con: sqlite3.Connection, today: dt.date, profile: dict) -> Non
         time.sleep(CALL_PAUSE)
 
 
+def read_weather(con: sqlite3.Connection, acts: list[dict]) -> None:
+    """Daily forecast for where the user last trained outdoors (kv 'weather')."""
+    place = kv_get(con, "weather_place")
+    for a in sorted(acts, key=lambda x: x.get("startTimeLocal") or "", reverse=True):
+        lat, lon = a.get("startLatitude"), a.get("startLongitude")
+        if lat is not None and lon is not None and (lat, lon) != (0, 0):
+            place = {"lat": round(lat, 1), "lon": round(lon, 1), "name": a.get("locationName")}
+            kv_set(con, "weather_place", place)
+            break
+    if not place:
+        return  # indoor only so far: no location, no forecast
+    query = urllib.parse.urlencode({
+        "latitude": place["lat"], "longitude": place["lon"], "timezone": "auto", "forecast_days": WEATHER_DAYS,
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,"
+                 "wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant"})
+    req = urllib.request.Request(f"{WEATHER_URL}?{query}", headers={"User-Agent": "garmin-mcp-dashboard"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        daily = json.load(r)["daily"]
+    keys = {"weather_code": "code", "temperature_2m_max": "tmax", "temperature_2m_min": "tmin",
+            "precipitation_sum": "rain", "wind_speed_10m_max": "wind", "wind_gusts_10m_max": "gust",
+            "wind_direction_10m_dominant": "dir"}
+    days = {day: {short: daily[k][i] for k, short in keys.items()} for i, day in enumerate(daily["time"])}
+    kv_set(con, "weather", {"place": place.get("name"), "days": days})
+
+
+def icu_planned(today: dt.date) -> list[dict]:
+    """Planned workouts on intervals.icu (the ones it sends to Wahoo), if it's connected."""
+    account = intervals.Account(TOKEN_DIR)
+    try:
+        account.load()
+    except intervals.IntervalsError:
+        return []
+    events = account.call("GET", "/athlete/{athlete}/events", query={
+        "oldest": (today - dt.timedelta(days=PLANNED_BACK)).isoformat(),
+        "newest": (today + dt.timedelta(days=PLANNED_AHEAD)).isoformat(), "category": "WORKOUT"}) or []
+    return [{"day": (e.get("start_date_local") or "")[:10], "name": e.get("name"),
+             "sport": (e.get("type") or "").lower(), "secs": e.get("moving_time"),
+             "load": e.get("icu_training_load"), "source": "intervals.icu", "done": e.get("paired_activity_id")}
+            for e in events]
+
+
 def chunks(start: dt.date, end: dt.date) -> list[list[str]]:
     """Date windows from newest to oldest, so recent data appears first."""
     out, hi = [], end
@@ -312,6 +363,7 @@ def run_sync() -> None:
                     (today - dt.timedelta(days=PLANNED_BACK)).isoformat(),
                     (today + dt.timedelta(days=PLANNED_AHEAD)).isoformat())
             ],
+            "plannedIcu": lambda: icu_planned(today),
         }
         for key, read in readers.items():
             try:
@@ -321,6 +373,11 @@ def run_sync() -> None:
                     status["warnings"].append(f"{key}: {e}")
             time.sleep(CALL_PAUSE)
         kv_set(con, "profile", profile)
+        try:
+            read_weather(con, acts)
+        except Exception as e:  # noqa: BLE001
+            with status_lock:
+                status["warnings"].append(f"weather: {e}")
         read_run_laps(con, today, profile)
         kv_set(con, "last_sync", time.time())
         set_status(message="Up to date", error=None)
@@ -361,7 +418,8 @@ def read_details(activity_id: int) -> dict:
         if key in columns and short not in streams:
             values = [samples[i]["metrics"][columns[key]] for i in picks]
             if any(v is not None for v in values):
-                streams[short] = [round(v, 3) if isinstance(v, float) else v for v in values]
+                digits = 6 if short in ("lat", "lon") else 3  # 3 decimals of a degree would be ~100 m
+                streams[short] = [round(v, digits) if isinstance(v, float) else v for v in values]
     poly = (raw.get("geoPolylineDTO") or {}).get("polyline") or []
     route = [[p["lat"], p["lon"]] for p in (poly[i] for i in thin(range(len(poly)), ROUTE_POINTS))
              if p.get("lat") is not None and p.get("lon") is not None]
@@ -379,11 +437,18 @@ def read_details(activity_id: int) -> dict:
     return {"v": DETAIL_VERSION, "streams": streams, "route": route, "laps": laps}
 
 
+def compact_laps(laps: list[dict]) -> list[list]:
+    """[seconds, metres, avg HR, avg power] per lap: enough for the calendar's small profile."""
+    return [[round(x.get("duration") or x.get("movingDuration") or 0, 1), round(x.get("distance") or 0, 1),
+             x.get("averageHR"), x.get("averagePower")] for x in laps]
+
+
 # ------------------------------------------------------------------- web pages
 
 async def home(_: Request) -> FileResponse:
-    # Everything the page needs is served from here; the browser refuses anything else.
-    csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    # Everything the page needs is served from here, except map tiles (OpenStreetMap);
+    # the browser refuses anything else.
+    csp = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org"
     return FileResponse(HTML_FILE, headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
 
 
@@ -395,6 +460,7 @@ async def data(_: Request) -> JSONResponse:
             "days": {r[0]: json.loads(r[1]) for r in con.execute("SELECT day, json FROM days ORDER BY day")},
             "profile": kv_get(con, "profile", {}),
             "runLaps": kv_get(con, "run_laps", {}),
+            "weather": kv_get(con, "weather"),
             "lastSync": kv_get(con, "last_sync"),
             "staleAfter": STALE_AFTER,
             "today": dt.date.today().isoformat(),
@@ -439,6 +505,33 @@ async def activity(request: Request) -> JSONResponse:
         con.close()
 
 
+async def lap_profile(request: Request) -> JSONResponse:
+    """Laps for one calendar card: from the cached details if they're there, else one Garmin call."""
+    aid = request.path_params["id"]
+    con = db()
+    try:
+        row = con.execute("SELECT json FROM lap_profiles WHERE id = ?", (aid,)).fetchone()
+        if row:
+            return JSONResponse(json.loads(row[0]))
+        detail = con.execute("SELECT json FROM details WHERE id = ?", (aid,)).fetchone()
+        if detail:
+            laps = json.loads(detail[0]).get("laps") or []
+        else:
+            if not con.execute("SELECT 1 FROM activities WHERE id = ?", (aid,)).fetchone():
+                return JSONResponse({"error": "unknown activity"}, status_code=404)
+            try:
+                laps = (api().get_activity_splits(aid) or {}).get("lapDTOs") or []
+            except Exception as e:  # noqa: BLE001
+                status_code = 429 if "TooManyRequests" in type(e).__name__ else 502
+                return JSONResponse({"error": f"{type(e).__name__}: {e}"}, status_code=status_code)
+        out = {"laps": compact_laps(laps)}
+        con.execute("INSERT OR REPLACE INTO lap_profiles VALUES (?, ?)", (aid, json.dumps(out)))
+        con.commit()
+        return JSONResponse(out)
+    finally:
+        con.close()
+
+
 app = Starlette(
     routes=[
         Route("/", home),
@@ -446,6 +539,7 @@ app = Starlette(
         Route("/api/status", sync_status),
         Route("/api/sync", sync, methods=["POST"]),
         Route("/api/activity/{id:int}", activity),
+        Route("/api/laps/{id:int}", lap_profile),
     ],
     # Rejects requests that arrive under any other hostname (DNS rebinding).
     middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])],

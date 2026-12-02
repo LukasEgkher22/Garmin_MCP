@@ -62,6 +62,31 @@ Windows, Python 3.13, venv in `.venv`.
 
 ## History
 
+### 2026-12-02: intervals.icu-style calendar, weather, activity map, fitness chart (released v1.2.0)
+- The user asked whether to keep the dashboard or use intervals.icu: kept (race model, swim
+  intervals, freedom to develop, portfolio), but the Calendar tab was rebuilt like intervals.icu's.
+- Calendar: week rows (summary column: time, load, distance, climb, kcal, fitness/fatigue/form at
+  week end, per-sport rows), day columns with cards (sport-coloured header, HR, power or pace, load,
+  lap profile, name), planned workouts dashed (Garmin + intervals.icu, deduped by day+name),
+  "Earlier/Later weeks" buttons, jumps to the current week. Month grid removed; heatmap kept below.
+- Lap profile: new endpoint `/api/laps/{id}` (from cached details, else one `get_activity_splits`
+  call; cached in table `lap_profiles`), loaded one at a time, newest first. Height/colour = % FTP
+  (Coggan zones) for rides with power, else lap HR vs Garmin's HR zones; own intensity colours
+  `--i1..--i7` (green→red) because the blue `--z` ramp clashed with the blue run header.
+- Weather: `read_weather()` in sync, Open-Meteo daily forecast (16 days, no key) for the rounded
+  (1 decimal) start point of the latest outdoor activity (kv `weather_place`, `weather`).
+- intervals.icu planned workouts are read in sync (`profile.plannedIcu`) when a key is saved.
+- Fitness tab: fitness, fatigue and form are ONE chart (`fitnessFormChart`: two panels, one time axis, so the
+  lines align); hover fills a fixed readout row above and the day's activities below (no floating tooltip).
+- Activity page: map (OpenStreetMap tiles, own small renderer, no library; dark mode = CSS filter)
+  in a sticky side column; the marker follows the hover over the charts. Needs GPS streams:
+  `directLatitude/Longitude` added (6 decimals), `DETAIL_VERSION = 3`. CARTO tiles were tried first
+  and now need an API key. CSP allows `https://tile.openstreetmap.org` images.
+- Friends' activities (asked the same day): skipped for now, the user doesn't know yet how they'd
+  want to see them. Best option found: Garmin Connections (unofficial endpoints, only what friends share).
+- Checked with real data in headless Edge driven over CDP (scratchpad script; `websockets`
+  installed in the scratchpad): calendar light/dark, map marker moves on hover, fitness tooltip.
+
 ### 2026-12-02: Wahoo KICKR workouts through intervals.icu
 - Goal (the user's): someone with a Wahoo KICKR and no Garmin/Tacx setup connects intervals.icu
   like Garmin, Claude plans bike workouts, and they start them in the Wahoo app on their phone
@@ -82,7 +107,7 @@ Windows, Python 3.13, venv in `.venv`.
   `delete_intervals_workout`. `weblogin._page` got a `title` argument.
 - Tested offline with a faked API (text, errors, key page incl. Host check and wrong key, tools),
   then live by the user in Claude desktop the same day: it works. Pushed to main, **no release**
-  (the user's choice; manifest still 1.1.0).
+  (the user's choice then); released later the same day as part of v1.2.0.
 
 ### 2026-11-19: README for job hunting, race estimate note (uncommitted)
 - The user wants to show the project for job hunting (software developer roles) and
