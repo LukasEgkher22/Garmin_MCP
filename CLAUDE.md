@@ -41,6 +41,11 @@ Windows, Python 3.13, venv in `.venv`.
 - Build the extension: `npx @anthropic-ai/mcpb pack . dist/garmin-mcp.mcpb`. New files
   that the server needs must not be excluded in `.mcpbignore`.
 - Never commit tokens, `.env` or `*.sqlite` (already in `.gitignore`).
+- Releases (since 1.4.0): note user-facing changes under `## [Unreleased]` in `CHANGELOG.md`,
+  written for users (plain words, example questions), not developers. The release workflow
+  refuses a real tag without its section. Tags with a hyphen (`v1.4.0-beta.1`) become
+  pre-releases that update checks skip. `launcher.version_key` makes `1.4.0` newer than
+  `1.4.0-beta.N` (server's `_vtuple` uses it). Steps: README "Making a release".
 
 ## Gotchas
 - `fit-tool` (PyPI) **cannot read** this user's fenix 6X files: it fails with a UTF-8
@@ -69,10 +74,25 @@ Windows, Python 3.13, venv in `.venv`.
 
 ## History
 
+### 2026-12-02: changelog, release notes, test releases (uncommitted, for 1.4.0)
+- The user asked how to test a release before publishing it and how to add release notes, then wanted
+  all three: notes for the old releases, CHANGELOG.md, and pre-releases. GitHub CLI installed
+  (winget, `C:\Program Files\GitHub CLI\gh.exe`, not on Git Bash's PATH; logged in as the user).
+- `CHANGELOG.md` (Keep a Changelog style, 1.0.0–1.3.1 written from this history and the git
+  ranges). Excluded from the .mcpb. The old GitHub releases got these notes via `gh release edit`.
+- `release.yml`: notes = the version's changelog section plus a compare link to the previous
+  real release; hyphen tags → `--prerelease` with a "test version" line, [Unreleased] as fallback.
+  Notes step tested locally in Git Bash for v1.0.0, v1.0.1, v1.3.1, v1.4.0-beta.1, v1.4.0 (refused).
+- `mcpb validate` accepts `1.4.0-beta.1` as the manifest version.
+- Version order: `launcher.version_key` (beta < release). Old installed launchers (1.3.x) still
+  compare only 3 numbers; that's fine for real releases.
+
 ### 2026-12-02: weather_forecast tool, scheduled_workouts with intervals.icu (released v1.3.1)
 - Meant as the test release for self-updating: one changed tool (`scheduled_workouts`) and one new
   read-only tool (`weather_forecast`), to check in Claude desktop that approvals of existing tools
-  stay after an update and only the new tool asks. Released as v1.3.1; the Mac test result is still open.
+  stay after an update and only the new tool asks. Released as v1.3.1. The user tested the update
+  1.3.0 → 1.3.1 in Claude desktop on Windows on 2026-12-02: it works, and tool approvals stayed
+  (existing tools kept "Always allow", only the new weather_forecast asked once).
 - `weather.py`: the user wanted several sources. Open-Meteo's `models=` gives 7 independent models
   (ECMWF, GFS, ICON, Météo-France, UKMO, MET Norway, GEM) in one free call; per day: median of the
   models covering it, `rain_chance` = share with ≥1 mm, `confidence` from temperature spread and rain
@@ -93,7 +113,7 @@ Windows, Python 3.13, venv in `.venv`.
 - Merging all tools into one (to approve once) was discussed and not done: "Always allow" would then
   cover delete_activity too, and Claude picks actions worse from one big tool. Expectation: approvals
   reset because each update was a reinstall; with self-update the installed extension stays, so
-  they should persist. **Not verified in Claude desktop yet**: check with the first real update.
+  they should persist. Confirmed by the user with the 1.3.0 → 1.3.1 update (Windows, 2026-12-02).
 - Tested offline (scratchpad script): installed 1.3.0 from a packed .mcpb, fake 1.3.1 release via
   file:// URL installed itself, launcher picked it and served MCP over stdio (23 tools); a fake
   1.3.2 importing a missing package was refused and fell back to the file download.

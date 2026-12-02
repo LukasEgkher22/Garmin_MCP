@@ -1,7 +1,10 @@
 # Builds garmin-mcp.mcpb and publishes it as a GitHub release.
 # Start it by pushing a tag that matches manifest.json's version, e.g.:
-#   git tag v1.1.0 && git push origin v1.1.0
-# Users then get it through the update_extension tool or the README download link.
+#   git tag v1.4.0 && git push origin main v1.4.0
+# The release notes are that version's section in CHANGELOG.md (required).
+# A tag with a hyphen (v1.4.0-beta.1) becomes a pre-release: users' update checks skip it,
+# so it is only for testing. Its notes are its own CHANGELOG section, or [Unreleased].
+# Users get real releases through the update_extension tool or the README download link.
 name: Release
 
 on:
@@ -29,10 +32,36 @@ jobs:
             exit 1
           fi
 
+      - name: Take the release notes from CHANGELOG.md
+        run: |
+          section() {  # the lines under "## [$1]" up to the next "## [" heading
+            awk -v h="## [$1]" 'index($0, h) == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md
+          }
+          v="${GITHUB_REF_NAME#v}"
+          notes=$(section "$v")
+          case "$v" in *-*)
+            echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"
+            [ -n "$(echo "$notes" | tr -d '[:space:]')" ] || notes=$(section Unreleased)
+            notes="**Test version, not offered as an update.** Install it by hand to try it.
+          $notes" ;;
+          esac
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            echo "::error::CHANGELOG.md has no section '## [$v]'. Rename [Unreleased] to [$v] - <date> (and start a new empty [Unreleased])."
+            exit 1
+          fi
+          # The real release just before this tag, for the link to all code changes.
+          prev=$( { git ls-remote --tags origin 'v*' | sed 's#.*refs/tags/##' | grep -v -- '-'; echo "$GITHUB_REF_NAME"; } \
+            | sort -uV | grep -B1 -x "$GITHUB_REF_NAME" | grep -vx "$GITHUB_REF_NAME" || true)
+          printf '%s\n' "$notes" > notes.md
+          if [ -n "$prev" ]; then
+            printf '\n**All code changes:** https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$prev" "$GITHUB_REF_NAME" >> notes.md
+          fi
+          cat notes.md
+
       - name: Build the extension
         run: npx -y @anthropic-ai/mcpb@2.1.2 pack . dist/garmin-mcp.mcpb
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/garmin-mcp.mcpb --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/garmin-mcp.mcpb --title "$GITHUB_REF_NAME" --notes-file notes.md $PRERELEASE

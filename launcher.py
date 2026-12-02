@@ -25,10 +25,18 @@ CURRENT_FILE = UPDATES_DIR / "current.json"
 NEEDED = ("server.py", "manifest.json")
 
 
+def version_key(v: str) -> tuple[int, ...]:
+    """'1.4.0' -> (1, 4, 0, 1, 0); a test version sorts before its release:
+    '1.4.0-beta.2' -> (1, 4, 0, 0, 2). Also used by server.py's update check."""
+    main_part, _, pre = v.strip().lstrip("v").partition("-")
+    nums = [int(x) for x in re.findall(r"\d+", main_part)[:3]]
+    nums += [0] * (3 - len(nums))
+    return (*nums, 0 if pre else 1, int((re.findall(r"\d+", pre) or [0])[-1]))
+
+
 def version_of(folder: Path) -> tuple[int, ...]:
     try:
-        v = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["version"]
-        return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+        return version_key(json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["version"])
     except Exception:  # noqa: BLE001
         return (0, 0, 0)
 

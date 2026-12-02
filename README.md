@@ -375,17 +375,36 @@ install**; import new packages at the top of a module so the check catches it.
 `launcher.py` itself only changes with a manual install, so keep it small.
 
 ### Making a release
-1. Raise `version` in `manifest.json` (e.g. `1.0.0` → `1.1.0`) and commit it.
-2. Tag and push:
+While working, note user-facing changes under `## [Unreleased]` in
+[CHANGELOG.md](CHANGELOG.md). That text becomes the release notes.
+
+**Test version first (optional).** A version with a hyphen is published as a GitHub
+*pre-release*. Users' update checks skip pre-releases, so only people who install it by hand get it.
+1. Set `version` in `manifest.json` to e.g. `1.4.0-beta.1` and commit it.
+2. `git tag v1.4.0-beta.1` and `git push origin main v1.4.0-beta.1`.
+3. Download `garmin-mcp.mcpb` from that pre-release and install it in Claude
+   (see [Install](#install-mac-and-windows-no-technical-knowledge-needed)). Its notes are
+   the `[Unreleased]` section, unless it has a section of its own.
+4. Fix and repeat with `-beta.2` and so on. Whoever has a beta gets offered the real
+   release once it's out, because `1.4.0` counts as newer than `1.4.0-beta.N`.
+
+**Real release.**
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.4.0] - <date>` and add a new,
+   empty `## [Unreleased]` above it.
+2. Set `version` in `manifest.json` to `1.4.0` and commit both files.
+3. Tag and push:
    ```sh
-   git tag v1.1.0
-   git push origin main v1.1.0
+   git tag v1.4.0
+   git push origin main v1.4.0
    ```
 GitHub Actions ([release.yml](.github/workflows/release.yml)) then builds
-`garmin-mcp.mcpb` and publishes the release (about a minute). It refuses to run if
-the tag and `manifest.json` disagree. Users get the new version by asking Claude to
-*"update Garmin"*; Claude also mentions it when they sign in or ask for help.
-The repo must be public for this, because users download without a GitHub login.
+`garmin-mcp.mcpb` and publishes the release with that changelog section as its notes,
+plus a link to all code changes (about a minute). It refuses to run if the tag and
+`manifest.json` disagree, or if `CHANGELOG.md` has no section for the version.
+Fix the notes of a published release later with
+`gh release edit v1.4.0 --notes-file <file>`. Users get the new version when they say yes
+in Claude (or ask Claude to *"update Garmin"*). The repo must be public for this, because users
+download without a GitHub login.
 
 ## License
 MIT, see [LICENSE](LICENSE).

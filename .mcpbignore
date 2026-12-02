@@ -9,6 +9,7 @@ dist/
 Claude outputs/
 CLAUDE.md
 README.md
+CHANGELOG.md
 requirements.txt
 login.py
 start_dashboard.bat

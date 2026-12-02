@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 import fitmerge
 import intervals
+import launcher
 import weather
 import weblogin
 
@@ -156,7 +157,7 @@ def _version() -> str:
 
 
 def _vtuple(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+    return launcher.version_key(v)  # a test version (1.4.0-beta.1) counts as older than 1.4.0
 
 
 def _check_update() -> dict:
