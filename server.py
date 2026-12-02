@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 import fitmerge
 import intervals
+import weather
 import weblogin
 
 TOKEN_DIR = Path(os.getenv("GARMINTOKENS", Path.home() / ".garminconnect"))
@@ -49,7 +50,8 @@ mcp = MCPServer(
         "open_dashboard opens the user's training dashboard in the browser. Dates are "
         "YYYY-MM-DD. Use daily_overview for recovery (sleep, HRV, readiness, "
         "Body Battery), list_activities / activity_details for training done, "
-        "training_status for load and VO2max, and create_run/bike/swim_workout to put "
+        "training_status for load and VO2max, weather_forecast to plan around the weather, "
+        "scheduled_workouts for everything already planned, and create_run/bike/swim_workout to put "
         "planned sessions on the user's Garmin calendar. Workout tools: run, bike "
         "and swim; steps end after 'minutes'/'seconds' or 'meters' (neither = lap button); "
         "wrap repeats as {\"repeat\": n, \"steps\": [...]}; give 'date' to put "
@@ -481,8 +483,48 @@ def training_status(date: str | None = None) -> dict:
 
 @mcp.tool(annotations=READ)
 def scheduled_workouts(year: int, month: int) -> dict:
-    """Workouts already on the Garmin calendar for a month."""
-    return safe(api().get_scheduled_workouts, year, month)
+    """Everything planned for a month: the Garmin Connect calendar, plus the intervals.icu
+    calendar (workouts sent to the Wahoo app) if intervals.icu is connected."""
+    out = {"garmin": safe(api().get_scheduled_workouts, year, month)}
+    try:
+        _intervals.load()
+    except intervals.IntervalsError:
+        return out  # not connected: Garmin only
+    first = dt.date(year, month, 1)
+    last = (first + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+    out["intervals_icu"] = _icu(_icu_events, first.isoformat(), last.isoformat())
+    return out
+
+
+def _weather_place() -> dict:
+    """Where the user trains: the start of their latest outdoor activity on Garmin."""
+    for a in api().get_activities(0, 40) or []:
+        lat, lon = a.get("startLatitude"), a.get("startLongitude")
+        if lat is not None and lon is not None and (lat, lon) != (0, 0):
+            return {"lat": round(lat, 1), "lon": round(lon, 1),
+                    "name": a.get("locationName") or "your latest outdoor activity"}
+    raise RuntimeError("No outdoor activity with GPS found on Garmin. Ask the user for a place name "
+                       "and call weather_forecast with place=...")
+
+
+@mcp.tool(annotations=READ)
+def weather_forecast(days: int = 7, place: str | None = None) -> dict:
+    """Daily weather forecast for planning training (outdoor vs. indoor, long ride on the best
+    day). Combines up to 7 weather models (ECMWF, NOAA GFS, DWD ICON, Météo-France, UK Met
+    Office, MET Norway, GEM): values are the models' median, rain_chance is the share of models
+    with ≥1 mm rain, confidence says how much they agree. Default place: where the user last
+    trained outdoors; or give a place name (e.g. a race or camp location). Up to 16 days."""
+    try:
+        where = weather.find_place(place) if place else _weather_place()
+        if where is None:
+            return {"error": f"Couldn't find a place called {place!r}. Ask the user to be more specific."}
+        rows = weather.forecast(where["lat"], where["lon"], days)
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"}
+    return {"place": where["name"], "units": "°C, mm, km/h, wind direction in degrees it comes from",
+            "sources": list(weather.MODELS.values()), "days": rows,
+            "note": "WMO weather codes: 0 clear, 1-3 partly cloudy to overcast, 45/48 fog, 51-57 drizzle, "
+                    "61-67 rain, 71-77 snow, 80-82 showers, 95-99 thunderstorm. Later days rest on fewer models."}
 
 
 # --------------------------------------------------------------- write tools
@@ -825,18 +867,20 @@ def create_intervals_bike_workout(name: str, date: str, steps: list[Step | Repea
     return _icu(go)
 
 
+def _icu_events(start_date: str, end_date: str) -> list:
+    evs = _intervals.call("GET", "/athlete/{athlete}/events", query={
+        "oldest": start_date, "newest": end_date, "category": "WORKOUT"}) or []
+    return [slim({"event_id": e.get("id"), "date": (e.get("start_date_local") or "")[:10],
+                  "name": e.get("name"), "type": e.get("type"),
+                  "minutes": round((e.get("moving_time") or 0) / 60) or None,
+                  "training_load": e.get("icu_training_load"),
+                  "steps_understood": intervals.count_steps(e.get("workout_doc"))}) for e in evs]
+
+
 @mcp.tool(annotations=READ)
 def intervals_workouts(start_date: str, end_date: str | None = None) -> list | dict:
     """Planned workouts on the intervals.icu calendar (the ones that go to the Wahoo app)."""
-    def go():
-        evs = _intervals.call("GET", "/athlete/{athlete}/events", query={
-            "oldest": start_date, "newest": end_date or start_date, "category": "WORKOUT"}) or []
-        return [slim({"event_id": e.get("id"), "date": (e.get("start_date_local") or "")[:10],
-                      "name": e.get("name"), "type": e.get("type"),
-                      "minutes": round((e.get("moving_time") or 0) / 60) or None,
-                      "training_load": e.get("icu_training_load"),
-                      "steps_understood": intervals.count_steps(e.get("workout_doc"))}) for e in evs]
-    return _icu(go)
+    return _icu(_icu_events, start_date, end_date or start_date)
 
 
 @mcp.tool(annotations=DELETES)

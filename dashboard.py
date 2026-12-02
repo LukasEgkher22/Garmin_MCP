@@ -15,8 +15,6 @@ import re
 import sqlite3
 import threading
 import time
-import urllib.parse
-import urllib.request
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -30,6 +28,7 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 import intervals
+import weather
 from server import TOKEN_DIR, api
 
 HTML_FILE = Path(__file__).with_name("dashboard.html")
@@ -69,10 +68,8 @@ ACTIVITY_FIELDS = (
     *(f"maxAvgPower_{s}" for s in (1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600)),
 )
 
-# Weather forecast for the calendar (Open-Meteo: free, no key). Only the rounded start point of the
-# latest outdoor activity is sent (1 decimal, about 10 km), never a route or anything else.
-WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
-WEATHER_DAYS = 16
+# Weather forecast for the calendar: weather.py combines several weather models (Open-Meteo, no key).
+# Only the rounded start point of the latest outdoor activity is sent (1 decimal, about 10 km).
 
 # Metric key from Garmin's activity details -> short name used by the page.
 STREAMS = {"directHeartRate": "hr", "directSpeed": "speed", "directPower": "power",
@@ -236,17 +233,7 @@ def read_weather(con: sqlite3.Connection, acts: list[dict]) -> None:
             break
     if not place:
         return  # indoor only so far: no location, no forecast
-    query = urllib.parse.urlencode({
-        "latitude": place["lat"], "longitude": place["lon"], "timezone": "auto", "forecast_days": WEATHER_DAYS,
-        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,"
-                 "wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant"})
-    req = urllib.request.Request(f"{WEATHER_URL}?{query}", headers={"User-Agent": "garmin-mcp-dashboard"})
-    with urllib.request.urlopen(req, timeout=15) as r:
-        daily = json.load(r)["daily"]
-    keys = {"weather_code": "code", "temperature_2m_max": "tmax", "temperature_2m_min": "tmin",
-            "precipitation_sum": "rain", "wind_speed_10m_max": "wind", "wind_gusts_10m_max": "gust",
-            "wind_direction_10m_dominant": "dir"}
-    days = {day: {short: daily[k][i] for k, short in keys.items()} for i, day in enumerate(daily["time"])}
+    days = {row.pop("date"): row for row in weather.forecast(place["lat"], place["lon"])}
     kv_set(con, "weather", {"place": place.get("name"), "days": days})
 
 

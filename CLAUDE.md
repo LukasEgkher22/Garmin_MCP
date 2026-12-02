@@ -13,6 +13,7 @@ Windows, Python 3.13, venv in `.venv`.
 | `server.py` | MCP server (stdio), started by Claude desktop. Every tool is in this file. |
 | `fitmerge.py` | FIT file reader, writer and merger, using only the standard library |
 | `launcher.py` | Entry point of the installed extension: runs the newest self-updated code from `~/.garmin-mcp/versions` or the installed code |
+| `weather.py` | Forecast from 7 weather models via Open-Meteo, combined per day (median, rain chance, confidence) |
 | `weblogin.py` | Local browser sign-in page used by the `garmin_login` tool (password goes straight to Garmin) |
 | `intervals.py` | intervals.icu client, Step → workout text converter, API key page (for Wahoo trainers) |
 | `login.py` | Terminal login for the manual setup; saves tokens to `~/.garminconnect` (never the password) |
@@ -67,6 +68,20 @@ Windows, Python 3.13, venv in `.venv`.
   Drill laps have `swimStroke` DRILL and 0 strokes.
 
 ## History
+
+### 2026-12-02: weather_forecast tool, scheduled_workouts with intervals.icu (released v1.3.1)
+- Meant as the test release for self-updating: one changed tool (`scheduled_workouts`) and one new
+  read-only tool (`weather_forecast`), to check in Claude desktop that approvals of existing tools
+  stay after an update and only the new tool asks. Released as v1.3.1; the Mac test result is still open.
+- `weather.py`: the user wanted several sources. Open-Meteo's `models=` gives 7 independent models
+  (ECMWF, GFS, ICON, Météo-France, UKMO, MET Norway, GEM) in one free call; per day: median of the
+  models covering it, `rain_chance` = share with ≥1 mm, `confidence` from temperature spread and rain
+  disagreement. Scraping sites (yr.no etc.) was ruled out (terms, fragile). Place: latest outdoor
+  activity's start (rounded) or a name via Open-Meteo geocoding. The dashboard calendar uses it too.
+- `scheduled_workouts` now returns `{"garmin": ..., "intervals_icu": [...]}` (the latter only when
+  connected); `_icu_events()` is shared with `intervals_workouts`.
+- Tested with real data: Copenhagen 5 days (7 models, fewer later), "Roth, Germany", unknown place,
+  scheduled_workouts for Dec 2026, dashboard sync stores the combined forecast.
 
 ### 2026-12-02: self-updating extension (released v1.3.0)
 - The user wants other people to update without dragging a file in, and fewer tool approvals.

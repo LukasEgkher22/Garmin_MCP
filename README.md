@@ -45,7 +45,8 @@ Email me at [lukas@egkher.at](mailto:lukas@egkher.at).
 | `list_activities` | Activities in a date range with the key numbers |
 | `activity_details` | One activity: summary, laps, time in HR zones |
 | `training_status` | Training status/load, VO2max, race predictions |
-| `scheduled_workouts` | What's on the Garmin calendar for a month |
+| `scheduled_workouts` | Everything planned for a month: Garmin calendar, plus intervals.icu if connected |
+| `weather_forecast` | Daily forecast for where you train (or any place), up to 7 weather models combined |
 | `create_run_workout` | Structured run: pace (min/km), HR zone, cadence |
 | `create_bike_workout` | Structured ride: % of FTP, power zone, speed (km/h), HR zone, cadence |
 | `create_swim_workout` | Pool swim: distances, rests, stroke, pace per 100 m, pool length |
@@ -117,6 +118,8 @@ the ones you pick on your watch.
 - *"Create a 90-minute endurance ride at 65 % FTP for Saturday."*
 - *"Make a 2 km pool swim with 4×200 m at 2:00/100 m."*
 - *"What's on my training calendar this month?"*
+- *"Plan my week around the weather: the long ride on the driest day, the rest indoors."*
+- *"What's the weather going to be like for my race in Roth on Sunday?"*
 
 With a date, the workout goes on your Garmin Connect calendar and syncs to the
 watch. On the watch it shows up under Training → Workouts / Training Calendar,
@@ -216,7 +219,8 @@ The date range and sport filters at the top apply to everything below them.
 - **Privacy:** it listens on this computer only and never changes anything on your
   Garmin account. Besides Garmin it contacts: [Open-Meteo](https://open-meteo.com) for
   the weather forecast (only the start point of your latest outdoor activity, rounded
-  to about 10 km), OpenStreetMap for map images (it sees which map area you look at),
+  to about 10 km; Open-Meteo serves the forecasts of 7 national weather models, which
+  are combined into one), OpenStreetMap for map images (it sees which map area you look at),
   and intervals.icu for planned workouts if you connected it. The cached data is in
   `.garminconnect/dashboard_cache.sqlite` in your home folder, next to your tokens.
   Delete that file to start over; the next sync rebuilds it.

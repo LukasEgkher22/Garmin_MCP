@@ -1363,7 +1363,9 @@ function dayHead(d) {
   if (!w || d < D.today || w.tmax == null) return h("div", {class: "dh"}, label);
   const kind = wxKind(w.code);
   const title = `${WX_NAME[kind]}, ${int(w.tmin)} to ${int(w.tmax)} °C` + (w.rain ? `, ${one(w.rain)} mm rain` : "")
-    + `, wind ${int(w.wind)} km/h from ${compass(w.dir)} (gusts ${int(w.gust)})`;
+    + (w.rain_chance != null ? `, rain chance ${w.rain_chance} %` : "")
+    + `, wind ${int(w.wind)} km/h from ${compass(w.dir)} (gusts ${int(w.gust)})`
+    + (w.models ? `. Median of ${w.models} weather models, confidence ${w.confidence}` : "");
   return h("div", {class: "dh"}, label, h("div", {class: "wx", title, role: "img", "aria-label": title},
     weatherIcon(kind),
     h("span", {class: "t"}, h("b", null, `${int(w.tmax)}°`), h("br"), `${int(w.tmin)}°`),
@@ -1415,7 +1417,7 @@ function viewCalendar(main) {
       h("button", {type: "button", onclick: () => { S.calBack = 1; S.calAhead = 2; S.calJump = true; render(); }}, "This week"),
       h("button", {type: "button", onclick: () => { S.calAhead += 2; render(); }}, "Later weeks ↓")),
     legend(SPORT_KEYS.map(k => seriesKey(SPORTS[k].color, SPORTS[k].label, true))),
-    wx && wx.days ? h("span", {class: "small-muted"}, `Weather${wx.place ? ` for ${wx.place}` : ""} from Open-Meteo (where you last trained outdoors)`) : null));
+    wx && wx.days ? h("span", {class: "small-muted"}, `Weather${wx.place ? ` for ${wx.place}` : ""}: up to 7 weather models combined (Open-Meteo), where you last trained outdoors`) : null));
   const grid = h("div", {class: "cal2"}), queue = [];
   for (let w = first; w <= last; w += 7) {
     const weekActs = D.acts.filter(a => a.day >= w && a.day < w + 7);
