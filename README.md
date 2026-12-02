@@ -71,9 +71,10 @@ The free plan is enough; you don't need Claude Code or a paid plan.
 
 1. **Download [garmin-mcp.mcpb](https://github.com/LukasEgkher22/Garmin_MCP/releases/latest/download/garmin-mcp.mcpb)**
    (always the newest version), or use the file someone sent you.
-2. **Install it:** open Claude → **Settings → Extensions**, drag the file into that
-   window and click **Install**. (Double-clicking the file usually doesn't work,
-   because Windows doesn't know to open it with Claude.)
+2. **Install it:** open Claude → **Settings → Desktop app** and click **Manage** next to
+   **Extensions** (in older versions of Claude: **Settings → Extensions**). Drag the file
+   into that window and click **Install**. (Double-clicking the file usually doesn't
+   work, because Windows doesn't know to open it with Claude.)
 3. **Get started:** open a new chat and type *"Get started with Garmin"*. Claude
    opens a Garmin sign-in page in your web browser. Type your email and password
    there (and the code Garmin sends you, if it asks). *Never type your password
@@ -85,11 +86,11 @@ The first time Claude starts the extension, it downloads Python and a few
 libraries by itself (about a minute, once). You don't need to install anything else.
 Claude asks for your OK the first time it uses each tool. Allow it.
 
-**Fewer questions:** in Claude, open the extension's settings (Settings → Extensions,
+**Fewer questions:** in Claude, open the extension's settings (where you installed it,
 or the connectors menu in a chat) and set the **read-only** tools to *Always allow*.
 They only read your data. Tools that create, upload or delete things on Garmin are
-marked separately, so you can keep those on *Needs approval*. After an update, Claude
-desktop may ask again; that's Claude's own behavior, not something the extension controls.
+marked separately, so you can keep those on *Needs approval*. Updates install
+themselves into the same extension (see [Updating](#updating)), so these settings stay.
 
 ## How to use it
 Open a new chat in Claude. The first time, type *"Get started with Garmin"*: Claude
@@ -270,17 +271,23 @@ rate comes from your heart rate zones in Garmin Connect; if it's set too high, h
 runs don't count, so check it there. The note under the charts shows the value used.
 
 ## Updating
-- **Extension:** tell Claude *"update Garmin"*. It checks for a new version, downloads
-  it to your Downloads folder and shows it there. Drag it into **Settings →
-  Extensions**, click **Install** and start a new chat. You stay signed in.
-- **Manual setup:** replace the files, then fully quit and reopen Claude.
+- **Extension (version 1.3.0 or newer):** when there's a new version, Claude mentions it
+  and asks. Say yes (or say *"update Garmin"* any time): it installs itself. Then quit
+  Claude completely (Windows: right-click the Claude icon by the clock → Quit; Mac:
+  Claude menu → Quit) and open it again. No files, no settings, and you stay signed in.
+  Only an update that needs new libraries comes as a file to install by hand; Claude
+  tells you when that happens.
+- **Extension 1.2.0 or older:** Claude downloads the new version to your Downloads
+  folder; install it as in [Install](#install-mac-and-windows-no-technical-knowledge-needed)
+  step 2. That's the last time: from then on updates install themselves.
+- **Manual setup:** `git pull` (or replace the files), then fully quit and reopen Claude.
 
 ## If something breaks
 - *"Not signed in to Garmin"*, or sign-in errors after weeks or months: tell
   Claude *"sign me in to Garmin"* again.
 - The sign-in page didn't open: Claude gives you a link to it. Open it in your browser.
 - *"Garmin is temporarily blocking sign-ins"*: wait 15 minutes and try again.
-- Extension not working: Settings → Extensions shows whether it's enabled;
+- Extension not working: the extensions page (step 2 of Install) shows whether it's enabled;
   Settings → Developer shows the server's log.
 - Garmin changed something: this uses Garmin's unofficial access, so occasional
   breakage is normal. Install the newest release (manual setup:
@@ -351,6 +358,17 @@ npx @anthropic-ai/mcpb pack . dist/garmin-mcp.mcpb
 ```
 After changing dependencies, update `pyproject.toml` and `requirements.txt`, then
 run `uv lock`.
+
+### How self-updating works
+Claude desktop starts `launcher.py`. It runs the newest code that `update_extension`
+unpacked into `~/.garmin-mcp/versions/<version>` (recorded in `~/.garmin-mcp/current.json`),
+or the installed code if that is newer or nothing was fetched. Before switching,
+`update_extension` checks the download against GitHub's SHA-256 and imports the new
+`server` and `dashboard` with the installed Python and packages; if that fails (a new
+dependency), nothing changes and the user gets the `.mcpb` to install by hand. So:
+**a release that changes dependencies (`pyproject.toml` / `uv.lock`) needs a manual
+install**; import new packages at the top of a module so the check catches it.
+`launcher.py` itself only changes with a manual install, so keep it small.
 
 ### Making a release
 1. Raise `version` in `manifest.json` (e.g. `1.0.0` → `1.1.0`) and commit it.

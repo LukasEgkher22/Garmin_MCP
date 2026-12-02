@@ -12,6 +12,7 @@ Windows, Python 3.13, venv in `.venv`.
 |---|---|
 | `server.py` | MCP server (stdio), started by Claude desktop. Every tool is in this file. |
 | `fitmerge.py` | FIT file reader, writer and merger, using only the standard library |
+| `launcher.py` | Entry point of the installed extension: runs the newest self-updated code from `~/.garmin-mcp/versions` or the installed code |
 | `weblogin.py` | Local browser sign-in page used by the `garmin_login` tool (password goes straight to Garmin) |
 | `intervals.py` | intervals.icu client, Step → workout text converter, API key page (for Wahoo trainers) |
 | `login.py` | Terminal login for the manual setup; saves tokens to `~/.garminconnect` (never the password) |
@@ -31,6 +32,11 @@ Windows, Python 3.13, venv in `.venv`.
   `weblogin.py` browser page (or `login.py` in the manual setup).
 - Nothing may write to stdout in the server process (MCP uses stdio): the login page
   silences its logs and the in-process dashboard runs uvicorn with `access_log=False`.
+- Self-update (since 1.3.0): `update_extension` unpacks a release's top-level code files into
+  `~/.garmin-mcp/versions/<v>`, verifies GitHub's SHA-256, test-imports `server` + `dashboard`
+  (env `GARMIN_MCP_CHECK=1` skips the startup update check) and then writes `current.json`.
+  New Python dependencies can't self-update: such a release falls back to the manual `.mcpb`.
+  Code files must stay top-level (no subfolders) and be .py/.html/.json/.lock/.toml.
 - Build the extension: `npx @anthropic-ai/mcpb pack . dist/garmin-mcp.mcpb`. New files
   that the server needs must not be excluded in `.mcpbignore`.
 - Never commit tokens, `.env` or `*.sqlite` (already in `.gitignore`).
@@ -61,6 +67,21 @@ Windows, Python 3.13, venv in `.venv`.
   Drill laps have `swimStroke` DRILL and 0 strokes.
 
 ## History
+
+### 2026-12-02: self-updating extension (released v1.3.0)
+- The user wants other people to update without dragging a file in, and fewer tool approvals.
+  Chosen: option A, update after the user's yes in the chat (not silently).
+- `launcher.py` is the new manifest entry point; `GARMIN_MCP_LAUNCHER` tells server.py it may
+  self-update. Without it (manual setup, ≤1.2.0 installs) the old .mcpb download flow runs; in a git
+  checkout the tool says `git pull`. Install path in texts: Settings → Desktop app → Extensions
+  (Manage), older Claude: Settings → Extensions (menu moved in 2026, from Claude's support pages).
+- Merging all tools into one (to approve once) was discussed and not done: "Always allow" would then
+  cover delete_activity too, and Claude picks actions worse from one big tool. Expectation: approvals
+  reset because each update was a reinstall; with self-update the installed extension stays, so
+  they should persist. **Not verified in Claude desktop yet**: check with the first real update.
+- Tested offline (scratchpad script): installed 1.3.0 from a packed .mcpb, fake 1.3.1 release via
+  file:// URL installed itself, launcher picked it and served MCP over stdio (23 tools); a fake
+  1.3.2 importing a missing package was refused and fell back to the file download.
 
 ### 2026-12-02: intervals.icu-style calendar, weather, activity map, fitness chart (released v1.2.0)
 - The user asked whether to keep the dashboard or use intervals.icu: kept (race model, swim

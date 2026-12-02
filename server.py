@@ -6,10 +6,12 @@ garmin_login opens (weblogin.py) or into login.py, never into the chat.
 """
 
 import datetime as dt
+import hashlib
 import io
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -169,20 +171,25 @@ def _check_update() -> dict:
             _update = {"current": _version(), "latest": latest,
                        "update_available": bool(asset) and _vtuple(latest) > _vtuple(_version()),
                        "download_url": asset and asset["browser_download_url"],
+                       "digest": asset and asset.get("digest"),  # "sha256:...", set by GitHub
                        "release_notes": (rel.get("body") or "")[:1500]}
         except Exception as e:  # noqa: BLE001
             return {"current": _version(), "error": f"Couldn't check for updates: {type(e).__name__}: {e}"}
     return _update
 
 
-threading.Thread(target=_check_update, daemon=True).start()
+if not os.getenv("GARMIN_MCP_CHECK"):  # not during the update tool's import check
+    threading.Thread(target=_check_update, daemon=True).start()
 
 
 def _update_note() -> dict:
     u = _update or {}
+    if _installed:
+        return {"update": f"Version {_installed} is installed and starts after the user quits Claude "
+                          "completely and opens it again. Remind them briefly."}
     if u.get("update_available"):
         return {"update": f"Version {u['latest']} of the Garmin extension is available (installed: "
-                          f"{u['current']}). Mention it briefly; the user can say 'update Garmin'."}
+                          f"{u['current']}). Mention it briefly and ask if they want it; if they say yes, call update_extension."}
     return {}
 
 
@@ -199,40 +206,113 @@ def _show_file(path: Path) -> bool:
         return False
 
 
+# Self-update: when Claude started us through launcher.py (the installed extension), a new
+# release's code is unpacked into launcher.VERSIONS_DIR and used from the next start on. The
+# installed extension itself stays the same, so the user never reinstalls and their tool
+# approvals stay. Without the launcher (manual setup, older installs) the .mcpb is downloaded.
+LAUNCHED = os.getenv("GARMIN_MCP_LAUNCHER")
+CODE_FILES = re.compile(r"[\w.-]+\.(py|html|json|lock|toml)|\.python-version")
+_installed: str | None = None  # version unpacked in this session, waiting for a restart
+
+
+def _download(u: dict) -> bytes:
+    req = urllib.request.Request(u["download_url"], headers={"User-Agent": "garmin-mcp"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read()
+    if data[:2] != b"PK":
+        raise ValueError("the downloaded file isn't a valid extension")
+    if u.get("digest", "").startswith("sha256:") and hashlib.sha256(data).hexdigest() != u["digest"][7:]:
+        raise ValueError("the download is damaged (checksum mismatch)")
+    return data
+
+
+def _install_code(data: bytes, version: str) -> None:
+    """Unpack the release's code next to the other versions, check it, then switch to it."""
+    import launcher
+    folder = launcher.VERSIONS_DIR / version
+    tmp = launcher.VERSIONS_DIR / f".{version}.partial"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for name in z.namelist():
+            if CODE_FILES.fullmatch(name):  # top-level code files only: no folders, no "..", nothing else
+                (tmp / name).write_bytes(z.read(name))
+    got = json.loads((tmp / "manifest.json").read_text(encoding="utf-8")).get("version")
+    if got != version:
+        raise ValueError(f"the release contains version {got}, not {version}")
+    # Must import with the Python and packages Claude runs us with; a release that needs new
+    # packages fails here and is left for a manual install.
+    check = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import server, dashboard", str(tmp)],
+        cwd=tmp, capture_output=True, text=True, timeout=180, stdin=subprocess.DEVNULL,
+        env={**os.environ, "GARMIN_MCP_CHECK": "1"})
+    if check.returncode:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("NEEDS_REINSTALL " + (check.stderr.strip().splitlines() or ["?"])[-1][:300])
+    shutil.rmtree(folder, ignore_errors=True)
+    tmp.rename(folder)
+    keep = {version, _version()}  # the new one, and the one running now as a fallback
+    cur = launcher.CURRENT_FILE.with_suffix(".tmp")
+    cur.write_text(json.dumps({"version": version}), encoding="utf-8")
+    cur.replace(launcher.CURRENT_FILE)
+    for old in launcher.VERSIONS_DIR.iterdir():
+        if old.is_dir() and old.name not in keep:
+            shutil.rmtree(old, ignore_errors=True)
+
+
+def _file_update(u: dict, why: str | None = None) -> dict:
+    """The old way: put the .mcpb in Downloads; the user installs it in Claude's settings."""
+    try:
+        folder = Path.home() / "Downloads"
+        folder.mkdir(exist_ok=True)
+        path = folder / f"garmin-mcp-{u['latest']}.mcpb"
+        path.write_bytes(_download(u))
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"Download failed: {type(e).__name__}: {e}"}
+    return {
+        "downloaded": str(path), "from_version": u["current"], "to_version": u["latest"],
+        "release_notes": u["release_notes"], "folder_shown": _show_file(path), **({"why_manual": why} if why else {}),
+        "next": f"Tell the user, in short steps: the file {path.name} is in their Downloads folder (a window "
+                "showing it just opened). In Claude, open Settings → Desktop app → Extensions (Manage) - in older "
+                "versions Settings → Extensions - drag the file into that window and click Install. Then start "
+                "a new chat. They stay signed in. After this install, future updates install themselves.",
+    }
+
+
 @mcp.tool(annotations=WRITES)
 def update_extension() -> dict:
-    """Update this Garmin extension: checks GitHub for a newer version and, if there
-    is one, downloads it to the user's Downloads folder and shows it there; the user
-    then drags it into Claude's Settings → Extensions. Call it when the user asks to update."""
-    global _update
+    """Update this Garmin extension to the newest version from GitHub. Call it ONLY after the
+    user said yes to updating (or asked for it). It installs the new version itself; the user
+    then quits Claude completely and opens it again."""
+    global _update, _installed
     _update = None  # always ask GitHub again
     u = _check_update()
     if "error" in u:
         return u
     if not u["update_available"]:
         return {"up_to_date": True, "version": u["current"]}
+    if _installed == u["latest"]:
+        return {"installed": _installed, "next": "Already installed: the user only needs to quit Claude "
+                                                 "completely and open it again."}
+    if (Path(__file__).parent / ".git").exists():
+        return {"update_available": u["latest"], "next": "This runs from a git checkout (manual setup): "
+                                                          "the user updates with 'git pull' and restarts Claude."}
+    if not LAUNCHED:
+        return _file_update(u)
     try:
-        folder = Path.home() / "Downloads"
-        folder.mkdir(exist_ok=True)
-        path = folder / f"garmin-mcp-{u['latest']}.mcpb"
-        req = urllib.request.Request(u["download_url"], headers={"User-Agent": "garmin-mcp"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            data = r.read()
-        if data[:2] != b"PK":
-            return {"error": "The downloaded file isn't a valid extension; nothing was changed."}
-        path.write_bytes(data)
+        _install_code(_download(u), u["latest"])
+    except RuntimeError as e:
+        if str(e).startswith("NEEDS_REINSTALL"):
+            return _file_update(u, "This version needs new libraries, so it has to be installed once by hand.")
+        return {"error": f"Update failed, nothing was changed: {e}"}
     except Exception as e:  # noqa: BLE001
-        return {"error": f"Download failed: {type(e).__name__}: {e}"}
+        return {"error": f"Update failed, nothing was changed: {type(e).__name__}: {e}"}
+    _installed = u["latest"]
     return {
-        "downloaded": str(path),
-        "from_version": u["current"],
-        "to_version": u["latest"],
-        "release_notes": u["release_notes"],
-        "folder_shown": _show_file(path),
-        "next": f"Tell the user, in short steps: the file {path.name} is in their Downloads "
-                "folder (a window showing it just opened). In Claude, open Settings → Extensions, "
-                "drag the file into that window and click Install. Then start a new chat. "
-                "They stay signed in.",
+        "installed": u["latest"], "from_version": u["current"], "release_notes": u["release_notes"],
+        "next": "Tell the user: the update is installed. To start it, quit Claude completely (on Windows "
+                "right-click the Claude icon by the clock → Quit; on Mac Claude menu → Quit) and open it "
+                "again. They stay signed in and nothing else needs doing.",
     }
 
 
