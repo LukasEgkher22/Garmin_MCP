@@ -117,10 +117,10 @@ SCRIPT = """document.querySelectorAll('form').forEach(f => f.addEventListener('s
   const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Signing in…'; }));"""
 
 
-def _page(body: str) -> bytes:
+def _page(body: str, title: str = "Garmin sign-in") -> bytes:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Garmin sign-in</title><style>{STYLE}</style></head>
+<title>{html.escape(title)}</title><style>{STYLE}</style></head>
 <body><main><div class="card">{body}</div></main><script>{SCRIPT}</script></body></html>""".encode()
 
 

@@ -28,6 +28,7 @@ from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
 import fitmerge
+import intervals
 import weblogin
 
 TOKEN_DIR = Path(os.getenv("GARMINTOKENS", Path.home() / ".garminconnect"))
@@ -51,6 +52,9 @@ mcp = MCPServer(
         "and swim; steps end after 'minutes'/'seconds' or 'meters' (neither = lap button); "
         "wrap repeats as {\"repeat\": n, \"steps\": [...]}; give 'date' to put "
         "the workout on the Garmin calendar so it syncs to the watch. "
+        "If the user rides indoors on a Wahoo KICKR / the Wahoo app, plan bike workouts "
+        "with create_intervals_bike_workout instead (intervals.icu sends them to Wahoo; "
+        "connect first with intervals_login, never ask for the API key in the chat). "
         "To join activities that were split by accident, use combine_activities; "
         "it never deletes anything. delete_activity is permanent: always ask the "
         "user and wait for an explicit yes before calling it."
@@ -116,6 +120,7 @@ WELCOME = {
         "Recovery: sleep, HRV, Body Battery, training readiness",
         "Training: recent activities, laps, heart rate zones, training load, VO2max, race predictions",
         "Plan workouts (run, bike, pool swim) that go on the Garmin calendar and sync to the watch",
+        "Plan bike workouts for a Wahoo KICKR (through a free intervals.icu account)",
         "Open a training dashboard with charts in the browser",
         "Join activities that were split by accident",
     ],
@@ -644,6 +649,123 @@ def delete_workout(workout_id: str) -> dict:
 def cycling_ftp() -> dict:
     """The user's current cycling FTP from Garmin (watts)."""
     return safe(api().get_cycling_ftp)
+
+
+# ------------------------------------------------- intervals.icu (Wahoo trainers)
+#
+# For people who ride on a Wahoo KICKR with the Wahoo app instead of a Garmin/Tacx
+# setup: workouts go on the intervals.icu calendar, intervals.icu sends them to Wahoo.
+
+_intervals = intervals.Account(TOKEN_DIR)
+_key_page: intervals.KeyPage | None = None
+WAHOO_SETUP = ("For the Wahoo app: on intervals.icu, Settings → connect Wahoo and allow it to "
+               "send planned workouts. Planned rides then show up in the Wahoo app.")
+
+
+def _icu(fn, *args, **kwargs) -> Any:
+    try:
+        return fn(*args, **kwargs)
+    except intervals.IntervalsError as e:
+        return {"error": str(e)}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+@mcp.tool(annotations=WRITES)
+def intervals_login(switch_account: bool = False) -> dict:
+    """Connect intervals.icu (needed to plan bike workouts for a Wahoo KICKR / Wahoo app).
+    Opens a page in the user's browser where THEY paste their intervals.icu API key;
+    never ask for the key in the chat. Waits up to ~50 s; if not finished, ask the user
+    to complete it and call this again. switch_account=True asks for a new key."""
+    global _key_page
+    if not switch_account and (_key_page is None or not _key_page.active or _key_page.done.is_set()):
+        try:
+            d = _intervals.load()
+            return {"connected": True, **intervals.check_key(d["api_key"]), "wahoo": WAHOO_SETUP}
+        except Exception:  # noqa: BLE001
+            pass  # no key yet, or it stopped working: open the page
+    opened = False
+    if _key_page is None or not _key_page.active:
+        _key_page = intervals.KeyPage(_intervals)
+        opened = webbrowser.open(_key_page.url)
+    if _key_page.done.wait(50):
+        return {"connected": True, "name": _key_page.name, "just_connected": True,
+                "next": "Tell the user it's connected and give them this one remaining step: " + WAHOO_SETUP}
+    return {
+        "connected": False,
+        "page": _key_page.url,
+        "browser_opened": opened,
+        "next": "Tell the user a page is open in their browser where they paste their intervals.icu "
+                "API key (if they can't see it, give them the link). When they say they're done, "
+                "call intervals_login again. Never ask for the key here.",
+    }
+
+
+@mcp.tool(annotations=WRITES)
+def create_intervals_bike_workout(name: str, date: str, steps: list[Step | Repeat],
+                                  description: str | None = None) -> dict:
+    """Plan a structured BIKE workout on the intervals.icu calendar, which sends it to the
+    Wahoo app so it runs on a Wahoo KICKR in ERG mode. Use this instead of
+    create_bike_workout when the user rides on Wahoo (or asks for intervals.icu).
+    Same steps as create_bike_workout, but EVERY step needs 'minutes'/'seconds' (or
+    'meters') AND a target: ftp_low/ftp_high (% FTP), power_zone or hr_zone;
+    optional cadence_low/high and a short word 'note'. date = YYYY-MM-DD.
+    Example: [{"kind":"warmup","minutes":10,"ftp_low":50,"ftp_high":65},
+    {"repeat":4,"steps":[{"kind":"work","minutes":5,"ftp_low":105,"ftp_high":110},
+    {"kind":"recovery","minutes":3,"ftp_low":50,"ftp_high":55}]},
+    {"kind":"cooldown","minutes":10,"ftp_low":45,"ftp_high":55}]"""
+    try:
+        dt.date.fromisoformat(date)
+        text = intervals.workout_text(steps, description)
+    except ValueError as e:
+        return {"error": str(e)}
+
+    def go() -> dict:
+        ev = _intervals.call("POST", "/athlete/{athlete}/events", query={"upsertOnUid": "false"}, body={
+            "category": "WORKOUT", "type": "Ride", "name": name,
+            "start_date_local": f"{date}T00:00:00", "description": text})
+        understood = intervals.count_steps(ev.get("workout_doc"))
+        result = {"event_id": ev.get("id"), "name": name, "date": date, "steps_understood": understood,
+                  "minutes": round((ev.get("moving_time") or 0) / 60) or None,
+                  "training_load": ev.get("icu_training_load")}
+        d = _intervals.load()
+        try:
+            result["intervals_ftp_watts"] = intervals.ride_ftp(d["api_key"], d["athlete_id"])
+        except Exception:  # noqa: BLE001
+            pass
+        result["note"] = ("intervals.icu turns % FTP into watts with ITS OWN FTP (intervals_ftp_watts). "
+                          "If it differs a lot from Garmin's (cycling_ftp), tell the user to update it "
+                          "on intervals.icu (Settings → Cycling). " + WAHOO_SETUP)
+        if not understood:
+            result["warning"] = ("intervals.icu saved the workout but didn't read any steps from it, "
+                                 "so it won't control the trainer. Tell the user and show them the text.")
+            result["text_sent"] = text
+        return result
+
+    return _icu(go)
+
+
+@mcp.tool(annotations=READ)
+def intervals_workouts(start_date: str, end_date: str | None = None) -> list | dict:
+    """Planned workouts on the intervals.icu calendar (the ones that go to the Wahoo app)."""
+    def go():
+        evs = _intervals.call("GET", "/athlete/{athlete}/events", query={
+            "oldest": start_date, "newest": end_date or start_date, "category": "WORKOUT"}) or []
+        return [slim({"event_id": e.get("id"), "date": (e.get("start_date_local") or "")[:10],
+                      "name": e.get("name"), "type": e.get("type"),
+                      "minutes": round((e.get("moving_time") or 0) / 60) or None,
+                      "training_load": e.get("icu_training_load"),
+                      "steps_understood": intervals.count_steps(e.get("workout_doc"))}) for e in evs]
+    return _icu(go)
+
+
+@mcp.tool(annotations=DELETES)
+def delete_intervals_workout(event_id: str) -> dict:
+    """Remove a planned workout from the intervals.icu calendar (and so from the Wahoo app)."""
+    def go() -> dict:
+        _intervals.call("DELETE", f"/athlete/{{athlete}}/events/{int(event_id)}")
+        return {"deleted": event_id}
+    return _icu(go)
 
 
 # ------------------------------------------------------------- FIT file tools

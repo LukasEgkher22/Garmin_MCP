@@ -51,6 +51,10 @@ Email me at [lukas@egkher.at](mailto:lukas@egkher.at).
 | `create_swim_workout` | Pool swim: distances, rests, stroke, pace per 100 m, pool length |
 | `cycling_ftp` | Your current FTP from Garmin |
 | `delete_workout` | Remove a workout |
+| `intervals_login` | Connects intervals.icu: you paste your API key into a page in your browser (for Wahoo trainers) |
+| `create_intervals_bike_workout` | Structured ride on your intervals.icu calendar, sent on to the Wahoo app for your KICKR |
+| `intervals_workouts` | Planned workouts on your intervals.icu calendar |
+| `delete_intervals_workout` | Remove a planned workout from intervals.icu |
 | `download_fit` | Save an activity's original `.fit` file to a folder on your computer |
 | `merge_fit` | Join several `.fit` files into one activity (gaps become pauses, laps kept) |
 | `upload_fit` | Upload a `.fit` file to Garmin Connect as a new activity |
@@ -120,6 +124,26 @@ ready to start. Without a date, it's only saved in your Garmin workouts.
 Bike `% FTP` targets are stored as % FTP (not fixed watts), so the watch
 recalculates the watts if your FTP changes. Set or check your FTP in Garmin
 Connect (User Settings → Power Zones) so the watts are right.
+
+#### Bike workouts on a Wahoo KICKR
+If you ride indoors with the Wahoo app instead of a Garmin device, Claude can plan
+your bike workouts there too. The KICKR then sets the resistance for each step
+(ERG mode), with no Zwift or other subscription. It goes through
+[intervals.icu](https://intervals.icu) (free), which sends planned workouts to Wahoo.
+
+One-time setup:
+1. Create a free intervals.icu account.
+2. In Claude, say *"Connect intervals.icu"*. A page opens in your browser. On
+   intervals.icu go to **Settings → Developer Settings**, copy your **API key**
+   and paste it into that page (never into the chat).
+3. On intervals.icu, in **Settings**, connect **Wahoo** and allow it to send planned workouts.
+4. Check your FTP on intervals.icu (Settings → Cycling). It turns % FTP into watts
+   with its own FTP, not Garmin's.
+
+Then ask, for example: *"Plan 4×5 min at 105–110 % FTP for Saturday on my Wahoo."*
+Open the Wahoo app on that day, pick the workout and start it with the KICKR connected.
+Every step needs a duration and a target (% FTP, power zone or HR zone), because
+Wahoo refuses steps without one.
 
 ### The dashboard
 - *"Open my training dashboard."* See [Dashboard](#dashboard) for what's on it.

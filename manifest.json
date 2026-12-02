@@ -108,6 +108,22 @@
       "description": "Your current cycling FTP"
     },
     {
+      "name": "intervals_login",
+      "description": "Connect intervals.icu with your API key, typed into a browser page (for Wahoo trainers)"
+    },
+    {
+      "name": "create_intervals_bike_workout",
+      "description": "Bike workout on intervals.icu, sent on to the Wahoo app for your KICKR"
+    },
+    {
+      "name": "intervals_workouts",
+      "description": "Planned workouts on your intervals.icu calendar"
+    },
+    {
+      "name": "delete_intervals_workout",
+      "description": "Remove a planned workout from intervals.icu"
+    },
+    {
       "name": "download_fit",
       "description": "Save an activity's original .fit file"
     },

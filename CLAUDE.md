@@ -13,6 +13,7 @@ Windows, Python 3.13, venv in `.venv`.
 | `server.py` | MCP server (stdio), started by Claude desktop. Every tool is in this file. |
 | `fitmerge.py` | FIT file reader, writer and merger, using only the standard library |
 | `weblogin.py` | Local browser sign-in page used by the `garmin_login` tool (password goes straight to Garmin) |
+| `intervals.py` | intervals.icu client, Step → workout text converter, API key page (for Wahoo trainers) |
 | `login.py` | Terminal login for the manual setup; saves tokens to `~/.garminconnect` (never the password) |
 | `dashboard.py` / `dashboard.html` | Local dashboard at `http://127.0.0.1:8765`, cache in `~/.garminconnect/dashboard_cache.sqlite` |
 | `manifest.json` / `pyproject.toml` / `uv.lock` / `.python-version` / `.mcpbignore` | Desktop Extension (`.mcpb`) packaging, `uv` runtime |
@@ -60,6 +61,28 @@ Windows, Python 3.13, venv in `.venv`.
   Drill laps have `swimStroke` DRILL and 0 strokes.
 
 ## History
+
+### 2026-12-02: Wahoo KICKR workouts through intervals.icu
+- Goal (the user's): someone with a Wahoo KICKR and no Garmin/Tacx setup connects intervals.icu
+  like Garmin, Claude plans bike workouts, and they start them in the Wahoo app on their phone
+  (ERG, no Zwift). Ruled out: Tacx app with a KICKR (user doubts it connects), MyWhoosh (no API,
+  only manual .zwo upload), the Wahoo Cloud API directly (needs Wahoo's app approval and a client
+  secret that would ship inside the public .mcpb). intervals.icu is a Wahoo partner and allows a
+  personal API key (HTTP Basic, user `API_KEY`), so no approval is needed.
+- `intervals.py`: `KeyPage` (same safety rules as weblogin: 127.0.0.1, secret path, Host check,
+  15 min) where the user pastes the key; saved in `TOKEN_DIR/intervals_icu.json` with athlete id.
+  `workout_text()` turns Step/Repeat into intervals.icu text (`- Warmup 10m 50-65% 90-100rpm`,
+  `4x` blocks between blank lines). Sent as `description`: per forum reports text-built workouts
+  export to devices, `workout_doc`-only ones may not. Every step needs a duration and a target
+  (% FTP, power zone, HR zone), because Wahoo rejects steps without targets ("Plan validation
+  error"). Notes lose digits/symbols (they're the cue before the duration and could be parsed).
+- Tools: `intervals_login`, `create_intervals_bike_workout` (type `Ride`, POST
+  `/athlete/{id}/events`; reports `steps_understood` from the returned `workout_doc` and
+  intervals.icu's own ride FTP, which can differ from Garmin's), `intervals_workouts`,
+  `delete_intervals_workout`. `weblogin._page` got a `title` argument.
+- Tested offline with a faked API (text, errors, key page incl. Host check and wrong key, tools),
+  then live by the user in Claude desktop the same day: it works. Pushed to main, **no release**
+  (the user's choice; manifest still 1.1.0).
 
 ### 2026-11-19: README for job hunting, race estimate note (uncommitted)
 - The user wants to show the project for job hunting (software developer roles) and
